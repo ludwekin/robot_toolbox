@@ -1,0 +1,42 @@
+CompileFlags:
+  CompilationDatabase: build/robot_toolbox/
+If:
+  PathMatch:
+  - robot_toolbox/.*
+---
+CompileFlags:
+  CompilationDatabase: build/robot_toolbox_rrt/
+If:
+  PathMatch:
+  - robot_toolbox_rrt/.*
+---
+CompileFlags:
+  CompilationDatabase: build/robot_toolbox_simple_ik/
+If:
+  PathMatch:
+  - robot_toolbox_simple_ik/.*
+---
+CompileFlags:
+  CompilationDatabase: build/robot_toolbox_examples/
+If:
+  PathMatch:
+  - robot_toolbox_examples/.*
+---
+CompileFlags:
+  CompilationDatabase: build/robot_toolbox_example_models/
+If:
+  PathMatch:
+  - robot_toolbox_example_models/.*
+---
+CompileFlags:
+  CompilationDatabase: build/robot_toolbox_toppra/
+If:
+  PathMatch:
+  - robot_toolbox_toppra/.*
+---
+CompileFlags:
+  CompilationDatabase: build/robot_toolbox_oink/
+If:
+  PathMatch:
+  - robot_toolbox_oink/.*
+---

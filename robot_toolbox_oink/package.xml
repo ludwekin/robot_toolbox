@@ -1,0 +1,33 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>robot_toolbox_oink</name>
+  <version>0.5.1</version>
+  <description>OInK - Optimal Inverse Kinematics solver for Robot_Toolbox.</description>
+  <maintainer email="sebastian.jahr@tuta.io">Sebastian Jahr</maintainer>
+  <maintainer email="sebas.a.castro@gmail.com">Sebastian Castro</maintainer>
+  <license>MIT</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <buildtool_depend>ament_cmake_python</buildtool_depend>
+
+  <build_depend>nanobind-dev</build_depend>
+  <build_depend>python3-dev</build_depend>
+
+  <depend>robot_toolbox</depend>
+  <!--
+  The QP solver performs best with proxsuite >= 0.7.3; older versions fail the test suite.
+  The ROS binaries currently ship 0.6.5 on humble/jazzy and nothing on kilted or later,
+  so the build rejects them and fetches the pinned version via CMake FetchContent instead.
+  TODO: Restore once ROS binaries >= 0.7.3 have synced.
+  <depend>proxsuite</depend>
+  -->
+
+  <test_depend>ament_cmake_gmock</test_depend>
+  <test_depend>libgmock-dev</test_depend>
+  <test_depend>robot_toolbox_example_models</test_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

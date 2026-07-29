@@ -1,0 +1,100 @@
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Changelog for package robot_toolbox
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+0.5.1 (2026-07-13)
+------------------
+* Make nanobind-dev and python3-dev build dependencies in package.xml (`#264 <https://github.com/ludwekin/robot_toolbox/issues/264>`_)
+* Fix version ranges for building wheels since Pinocchio 4.1.0 released (`#262 <https://github.com/ludwekin/robot_toolbox/issues/262>`_)
+* Contributors: Sebastian Castro
+
+0.5.0 (2026-07-07)
+------------------
+* Add unit tests for robot_toolbox_simple_ik package (`#257 <https://github.com/ludwekin/robot_toolbox/issues/257>`_)
+* Cartesian path planner (`#240 <https://github.com/ludwekin/robot_toolbox/issues/240>`_)
+* Make `ConfigurationTask` runtime tunable and add `AccelerationLimit` (`#250 <https://github.com/ludwekin/robot_toolbox/issues/250>`_)
+* Add broadphase culling to collision checking and self-collision barrier (`#254 <https://github.com/ludwekin/robot_toolbox/issues/254>`_)
+* Add clang-tidy (`#182 <https://github.com/ludwekin/robot_toolbox/issues/182>`_)
+* Store list of link names in group info (`#253 <https://github.com/ludwekin/robot_toolbox/issues/253>`_)
+* Add RRT* and fast-return mode (`#246 <https://github.com/ludwekin/robot_toolbox/issues/246>`_)
+* add base frame support to Jacobian (`#238 <https://github.com/ludwekin/robot_toolbox/issues/238>`_)
+* Allow overriding joint position limits in YAML config (`#242 <https://github.com/ludwekin/robot_toolbox/issues/242>`_)
+* support accel + jerk limits in urdf>=1.2  (`#235 <https://github.com/ludwekin/robot_toolbox/issues/235>`_)
+* Speed up path shortcutting (`#236 <https://github.com/ludwekin/robot_toolbox/issues/236>`_)
+* Speed up collision checking and RRT (`#232 <https://github.com/ludwekin/robot_toolbox/issues/232>`_)
+* Minor improvements to SimpleIK and forward kinematics (`#231 <https://github.com/ludwekin/robot_toolbox/issues/231>`_)
+* Scene parsing and joint configuration clamping improvements (`#228 <https://github.com/ludwekin/robot_toolbox/issues/228>`_)
+* Contributors: Erik Holum, Muslim Alaran, Sebastian Castro, Sebastian Jahr
+
+0.4.0 (2026-06-02)
+------------------
+* Add Ubuntu 26.04 and ROS 2 Lyrical to CI (`#215 <https://github.com/ludwekin/robot_toolbox/issues/215>`_)
+* Add missing gtest and gmock deps in package.xmls (`#223 <https://github.com/ludwekin/robot_toolbox/issues/223>`_)
+* Modularize Python bindings (`#221 <https://github.com/ludwekin/robot_toolbox/issues/221>`_)
+* OInK self-collision barrier (`#207 <https://github.com/ludwekin/robot_toolbox/issues/207>`_)
+* Use native mimic joint functionality in Pinocchio (`#214 <https://github.com/ludwekin/robot_toolbox/issues/214>`_)
+* Support planar joints (`#209 <https://github.com/ludwekin/robot_toolbox/issues/209>`_)
+* Add Stretch4 model (`#208 <https://github.com/ludwekin/robot_toolbox/issues/208>`_)
+* Support Pinocchio 4.0 (`#205 <https://github.com/ludwekin/robot_toolbox/issues/205>`_)
+* Support dual end effectors in action chunk example (`#204 <https://github.com/ludwekin/robot_toolbox/issues/204>`_)
+* Support cylinder and mesh scene collision objects (`#197 <https://github.com/ludwekin/robot_toolbox/issues/197>`_)
+* Add CartesianTrajectory type (`#203 <https://github.com/ludwekin/robot_toolbox/issues/203>`_)
+* Fix bugs in collision object scene operations (`#193 <https://github.com/ludwekin/robot_toolbox/issues/193>`_)
+* Add SE3 low-pass filter C++ library and Python bindings (`#180 <https://github.com/ludwekin/robot_toolbox/issues/180>`_)
+* Contributors: Muslim Alaran, Ola Ghattas, Prajwal, Sebastian Castro
+
+0.3.0 (2026-04-18)
+------------------
+* Incorporate scene and joint groups into OInK (`#177 <https://github.com/ludwekin/robot_toolbox/issues/177>`_)
+* Add octree support (`#139 <https://github.com/ludwekin/robot_toolbox/issues/139>`_)
+* Add console_bridge to cmake (`#172 <https://github.com/ludwekin/robot_toolbox/issues/172>`_)
+* Add bisection option when checking collisions along path and optimize RRT visualization (`#164 <https://github.com/ludwekin/robot_toolbox/issues/164>`_)
+* Add scene methods to get joint limit vectors (`#162 <https://github.com/ludwekin/robot_toolbox/issues/162>`_)
+* Validate subgroup parsing order issues in SRDF (`#157 <https://github.com/ludwekin/robot_toolbox/issues/157>`_)
+* Fix position limits oink constraint for models with continuous joints (`#147 <https://github.com/ludwekin/robot_toolbox/issues/147>`_)
+* Contributors: Cihat Kurtuluş Altıparmak, Rafael A. Rojas, Sebastian Castro
+
+0.2.0 (2026-02-16)
+------------------
+* Fix usage of tinyxml2 and tl_expected dependencies (`#124 <https://github.com/ludwekin/robot_toolbox/issues/124>`_)
+* Optimal differential IK solver (`#110 <https://github.com/ludwekin/robot_toolbox/issues/110>`_)
+* Contributors: Sebastian Castro, Sebastian Jahr
+
+0.1.0 (2026-01-19)
+------------------
+* Add argument names and basic docstrings to Python bindings (`#114 <https://github.com/ludwekin/robot_toolbox/issues/114>`_)
+* Improve error reporting in scene_utils map access (`#113 <https://github.com/ludwekin/robot_toolbox/issues/113>`_)
+* Organize examples (`#95 <https://github.com/ludwekin/robot_toolbox/issues/95>`_)
+* More consts in the Scene member accessors and python tests (`#94 <https://github.com/ludwekin/robot_toolbox/issues/94>`_)
+* Add initial ReadTheDocs setup (`#90 <https://github.com/ludwekin/robot_toolbox/issues/90>`_)
+* Fix applyMimics binding by copying and returning a value (`#88 <https://github.com/ludwekin/robot_toolbox/issues/88>`_)
+* Allow setting collision pairs (`#85 <https://github.com/ludwekin/robot_toolbox/issues/85>`_)
+* Support collision objects in scene (`#80 <https://github.com/ludwekin/robot_toolbox/issues/80>`_)
+* Make example models locatable in Rviz (`#82 <https://github.com/ludwekin/robot_toolbox/issues/82>`_)
+* Add basic unit test for continuous and mimic joints (`#75 <https://github.com/ludwekin/robot_toolbox/issues/75>`_)
+* Support continuous joints in RRT and TOPP-RA (`#73 <https://github.com/ludwekin/robot_toolbox/issues/73>`_)
+* Ensure the sampled points are actually connectable in path shortcutting (`#71 <https://github.com/ludwekin/robot_toolbox/issues/71>`_)
+* Support joint groups (`#64 <https://github.com/ludwekin/robot_toolbox/issues/64>`_)
+* Add Kinova + Robotiq model, initial limited support for continuous and mimic joints (`#59 <https://github.com/ludwekin/robot_toolbox/issues/59>`_)
+* Reorder ament_cmake include in CMakeLists to resolve test and symlink install issues (`#63 <https://github.com/ludwekin/robot_toolbox/issues/63>`_)
+* Add an example model with two fr3s (`#50 <https://github.com/ludwekin/robot_toolbox/issues/50>`_)
+* Fix forward kinematics calc (`#61 <https://github.com/ludwekin/robot_toolbox/issues/61>`_)
+* Create map of frame names to IDs in Scene (`#58 <https://github.com/ludwekin/robot_toolbox/issues/58>`_)
+* Organize Python bindings (`#51 <https://github.com/ludwekin/robot_toolbox/issues/51>`_)
+* Fix path shortcutting logic (`#46 <https://github.com/ludwekin/robot_toolbox/issues/46>`_)
+* Specify acceleration and jerk limits through YAML config file (`#45 <https://github.com/ludwekin/robot_toolbox/issues/45>`_)
+* TOPP-RA path parameterization (`#42 <https://github.com/ludwekin/robot_toolbox/issues/42>`_)
+* Add `tl::expected` wrapping (`#36 <https://github.com/ludwekin/robot_toolbox/issues/36>`_)
+* Add path shortening utils and consolidate examples (`#33 <https://github.com/ludwekin/robot_toolbox/issues/33>`_)
+* Visualize RRTs with Viser (`#25 <https://github.com/ludwekin/robot_toolbox/issues/25>`_)
+* Respect Joint Limits for Start and Goal Poses and Add Planning Timeout for RRT (`#23 <https://github.com/ludwekin/robot_toolbox/issues/23>`_)
+* First vanilla RRT implementation with dynotree (`#16 <https://github.com/ludwekin/robot_toolbox/issues/16>`_)
+* Add vanilla CMake workflow (`#12 <https://github.com/ludwekin/robot_toolbox/issues/12>`_)
+* Test all active ROS distros (`#11 <https://github.com/ludwekin/robot_toolbox/issues/11>`_)
+* Collision checking functionality (`#10 <https://github.com/ludwekin/robot_toolbox/issues/10>`_)
+* Generate random positions from scene (`#8 <https://github.com/ludwekin/robot_toolbox/issues/8>`_)
+* Move models to `robot_toolbox_example_models` package (`#7 <https://github.com/ludwekin/robot_toolbox/issues/7>`_)
+* Add basic unit testing pipeline (`#5 <https://github.com/ludwekin/robot_toolbox/issues/5>`_)
+* Add simple IK solver (`#3 <https://github.com/ludwekin/robot_toolbox/issues/3>`_)
+* Reorganize packages (`#2 <https://github.com/ludwekin/robot_toolbox/issues/2>`_)
+* Contributors: Catarina Pires, Erik Holum, Ola Ghattas, Sebastian Castro

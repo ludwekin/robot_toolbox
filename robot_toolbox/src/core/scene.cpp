@@ -1,0 +1,1029 @@
+#include <algorithm>
+#include <cmath>
+#include <limits>
+#include <numbers>
+#include <stdexcept>
+#include <string>
+#include <unordered_map>
+
+#include <tl/expected.hpp>
+
+#include <pinocchio/algorithm/jacobian.hpp>
+#include <pinocchio/collision/broadphase.hpp>
+#include <pinocchio/collision/distance.hpp>
+#include <pinocchio/parsers/srdf.hpp>
+#include <pinocchio/parsers/urdf.hpp>
+#include <yaml-cpp/yaml.h>
+
+#include <robot_toolbox/core/scene.hpp>
+#include <robot_toolbox/core/scene_utils.hpp>
+
+namespace {
+
+/// @brief Tolerance for the norm of continuous joint values (in the form cos(theta), sin(theta))
+/// to be on the unit circle.
+constexpr double kUnitCircleTol = 1.0e-6;
+
+/// @brief Default position bound, in meters, for planar joint translation when randomly sampling.
+/// @details TODO Make this more configurable by users.
+constexpr double kDefaultPlanarJointTranslationLimit = 2.0;
+
+}  // namespace
+
+namespace robot_toolbox {
+
+std::string readFile(const std::filesystem::path& path) {
+  if (!std::filesystem::exists(path)) {
+    throw std::runtime_error("File not found: " + path.string());
+  }
+  auto size = std::filesystem::file_size(path);
+  std::string content(size, '\0');
+  std::ifstream in(path, std::ios::binary);
+  in.read(&content[0], size);
+  return content;
+}
+
+Scene::Scene(const std::string& name, const std::filesystem::path& urdf_path,
+             const std::filesystem::path& srdf_path,
+             const std::vector<std::filesystem::path>& package_paths,
+             const std::filesystem::path& yaml_config_path)
+    : Scene(name, readFile(urdf_path), readFile(srdf_path), package_paths, yaml_config_path) {}
+
+Scene::Scene(const std::string& name, const std::string& urdf, const std::string& srdf,
+             const std::vector<std::filesystem::path>& package_paths,
+             const std::filesystem::path& yaml_config_path)
+    : name_{name} {
+  // Convert the vector of package paths to string to be compatible with
+  // Pinocchio.
+  std::vector<std::string> package_paths_str;
+  package_paths_str.reserve(package_paths.size());
+  for (const auto& path : package_paths) {
+    package_paths_str.push_back(path.string());
+  }
+
+  // Single model with Pinocchio native mimics
+  pinocchio::urdf::buildModelFromXML(urdf, model_, /*verbose*/ false, /*mimic*/ true);
+  const auto urdf_extended_limits = parseUrdfExtendedJointLimits(urdf);
+
+  YAML::Node yaml_config;
+  if (!yaml_config_path.empty() && !std::filesystem::is_directory(yaml_config_path)) {
+    yaml_config = YAML::LoadFile(yaml_config_path.string());
+  }
+
+  // Initialize the RNG to be pseudorandom. You can use setRngSeed() to fix this.
+  std::random_device rd;
+  rng_gen_ = std::mt19937(rd());
+
+  // Create additional robot information.
+  size_t q_idx = 0;
+  joint_names_.reserve(model_.njoints - 1);
+  actuated_joint_names_.reserve((model_.njoints - 1) - model_.mimicking_joints.size());
+  for (int idx = 1; idx < model_.njoints; ++idx) {  // omits "universe" joint.
+    const auto& joint_name = model_.names.at(idx);
+    joint_names_.push_back(joint_name);
+
+    const auto& joint = model_.joints.at(idx);
+    if (joint.shortname() == "JointModelMimic") {
+      // If the joint is a mimic joint, do nothing for now.
+      // The information will be extracted later.
+      continue;
+    }
+    actuated_joint_names_.push_back(joint_name);
+
+    if (!kPinocchioJointTypeMap.contains(joint.shortname())) {
+      throw std::runtime_error("Joint '" + joint_name + "' was parsed as a joint of type '" +
+                               joint.shortname() + "' but this is not in the Robot_Toolbox joint map.");
+    }
+    auto info = JointInfo(kPinocchioJointTypeMap.at(joint.shortname()));
+    switch (info.type) {
+    case JointType::PRISMATIC:
+    case JointType::REVOLUTE:
+      info.limits.min_position[0] = model_.lowerPositionLimit(q_idx);
+      info.limits.max_position[0] = model_.upperPositionLimit(q_idx);
+      break;
+    case JointType::PLANAR:
+      // Only the position limits need to be incorporated, as orientation is unlimited.
+      for (size_t dof = 0; dof < 2; ++dof) {
+        info.limits.min_position[dof] = model_.lowerPositionLimit(q_idx + dof);
+        info.limits.max_position[dof] = model_.upperPositionLimit(q_idx + dof);
+      }
+      break;
+    case JointType::FLOATING:
+      // Only the position limits need to be incorporated, as orientation is unlimited.
+      for (size_t dof = 0; dof < 3; ++dof) {
+        info.limits.min_position[dof] = model_.lowerPositionLimit(q_idx + dof);
+        info.limits.max_position[dof] = model_.upperPositionLimit(q_idx + dof);
+      }
+      break;
+    default:  // Includes continuous joints, where no operation is needed.
+      break;
+    }
+    q_idx += info.num_position_dofs;
+
+    overrideJointLimitsFromYaml(model_, yaml_config, urdf_extended_limits, joint_name, info);
+
+    joint_info_map_.emplace(joint_name, info);
+  }
+
+  // Add the mimic joint information once all the other joints have been parsed.
+  const auto num_mimics = model_.mimicked_joints.size();
+  for (size_t idx = 0; idx < num_mimics; ++idx) {
+    const auto mimicking_idx = model_.mimicking_joints[idx];
+    const auto& mimicking_joint_name = model_.names[mimicking_idx];
+    const auto& mimicking_joint = model_.joints[mimicking_idx];
+
+    const auto mimicked_idx = model_.mimicked_joints[idx];
+    const auto& mimicked_joint_name = model_.names[mimicked_idx];
+
+    auto* mimic_joint = boost::get<pinocchio::JointModelMimic>(&mimicking_joint);
+    const auto mimicked_joint_info = joint_info_map_.at(mimicked_joint_name);
+    auto info = JointInfo(mimicked_joint_info.type);
+    info.mimic_info = JointMimicInfo{
+        .mimicked_joint_name = mimicked_joint_name,
+        .scaling = mimic_joint->scaling(),
+        .offset = mimic_joint->offset(),
+    };
+
+    // Compute derived joint limits.
+    // If the scaling is negative, the position limits have to be swapped.
+    if (mimic_joint->scaling() > 0.0) {
+      info.limits.min_position =
+          (mimicked_joint_info.limits.min_position.array() * mimic_joint->scaling() +
+           mimic_joint->offset())
+              .matrix();
+      info.limits.max_position =
+          (mimicked_joint_info.limits.max_position.array() * mimic_joint->scaling() +
+           mimic_joint->offset())
+              .matrix();
+    } else {
+      info.limits.min_position =
+          (mimicked_joint_info.limits.max_position.array() * mimic_joint->scaling() +
+           mimic_joint->offset())
+              .matrix();
+      info.limits.max_position =
+          (mimicked_joint_info.limits.min_position.array() * mimic_joint->scaling() +
+           mimic_joint->offset())
+              .matrix();
+    }
+    const auto scaling_abs = std::abs(mimic_joint->scaling());
+    info.limits.max_velocity = mimicked_joint_info.limits.max_velocity * scaling_abs;
+    info.limits.max_acceleration = mimicked_joint_info.limits.max_acceleration * scaling_abs;
+    info.limits.max_jerk = mimicked_joint_info.limits.max_jerk * scaling_abs;
+    joint_info_map_.emplace(mimicking_joint_name, info);
+  }
+
+  // Collision geometry uses the same mimic-enabled model so placements stay consistent with FK.
+  pinocchio::urdf::buildGeom(model_, std::istringstream(urdf), pinocchio::COLLISION,
+                             collision_model_, package_paths_str);
+  collision_model_.addAllCollisionPairs();
+  pinocchio::srdf::removeCollisionPairsFromXML(model_, collision_model_, srdf);
+
+  // Create auxiliary model info
+  frame_map_ = createFrameMap(model_);
+  joint_group_info_map_ = createJointGroupInfo(model_, srdf);
+
+  model_data_ = pinocchio::Data(model_);
+  collision_model_data_ = pinocchio::GeometryData(collision_model_);
+  rebuildBroadphaseManager();
+
+  // Initialize the current state of the scene.
+  cur_state_ = JointConfiguration{.joint_names = actuated_joint_names_,
+                                  .positions = pinocchio::neutral(model_),
+                                  .velocities = Eigen::VectorXd::Zero(model_.nv),
+                                  .accelerations = Eigen::VectorXd::Zero(model_.nv)};
+}
+
+Eigen::VectorXd Scene::getCurrentJointPositionsWithMimics() const {
+  return jointPositionsWithMimicsFromPinocchio(*this, cur_state_.positions);
+}
+
+tl::expected<JointInfo, std::string> Scene::getJointInfo(const std::string& joint_name) const {
+  auto it = joint_info_map_.find(joint_name);
+  if (it == joint_info_map_.end()) {
+    return tl::make_unexpected("Joint '" + joint_name + "' is not in the scene.");
+  }
+  return it->second;
+}
+
+double Scene::configurationDistance(const Eigen::VectorXd& q_start,
+                                    const Eigen::VectorXd& q_end) const {
+  return pinocchio::distance(model_, q_start, q_end);
+}
+
+void Scene::setRngSeed(unsigned int seed) { rng_gen_ = std::mt19937(seed); }
+
+Eigen::VectorXd Scene::randomPositions() {
+  Eigen::VectorXd positions(model_.nq);
+  randomizeJointPositions(joint_names_, positions);
+  return positions;
+}
+
+void Scene::randomizeJointPositions(const std::vector<std::string>& joint_names,
+                                    Eigen::VectorXd& q) {
+  for (const auto& joint_name : joint_names) {
+    const auto& info = joint_info_map_.at(joint_name);
+    if (info.mimic_info) {
+      continue;  // Mimic joints have nq=0; only sample actuated coordinates.
+    }
+
+    const auto q_idx = model_.idx_qs.at(model_.getJointId(joint_name));
+    switch (info.type) {
+    case JointType::FLOATING:
+      throw std::runtime_error("Floating joints not yet supported in randomPositions.");
+    case JointType::CONTINUOUS: {
+      // Special case for continuous joints, since the format is [cos(theta), sin(theta)].
+      const auto angle =
+          std::uniform_real_distribution<double>(-std::numbers::pi, std::numbers::pi)(rng_gen_);
+      q(q_idx) = std::cos(angle);
+      q(q_idx + 1) = std::sin(angle);
+      break;
+    }
+    case JointType::PLANAR: {
+      for (size_t dof = 0; dof < 2; ++dof) {
+        auto lo = info.limits.min_position[dof];
+        auto hi = info.limits.max_position[dof];
+        if (!std::isfinite(lo) || !std::isfinite(hi) || lo >= hi) {
+          lo = -kDefaultPlanarJointTranslationLimit;
+          hi = kDefaultPlanarJointTranslationLimit;
+        }
+        q(q_idx + dof) = std::uniform_real_distribution<double>(lo, hi)(rng_gen_);
+      }
+      const auto angle =
+          std::uniform_real_distribution<double>(-std::numbers::pi, std::numbers::pi)(rng_gen_);
+      q(q_idx + 2) = std::cos(angle);
+      q(q_idx + 3) = std::sin(angle);
+      break;
+    }
+    default:  // Generic case, including revolute and prismatic.
+      for (size_t dof = 0; dof < info.num_position_dofs; ++dof) {
+        const auto& lo = info.limits.min_position[dof];
+        const auto& hi = info.limits.max_position[dof];
+        q(q_idx + dof) = std::uniform_real_distribution<double>(lo, hi)(rng_gen_);
+      }
+      break;
+    }
+  }
+}
+
+std::optional<Eigen::VectorXd> Scene::randomCollisionFreePositions(size_t max_samples) {
+  for (size_t idx = 0; idx < max_samples; ++idx) {
+    const auto positions = randomPositions();
+    if (!hasCollisions(positions)) {
+      return positions;
+    }
+  }
+  return std::nullopt;
+}
+
+void Scene::rebuildBroadphaseManager() {
+  // The manager caches AABB-tree state and pointers into collision_model_/collision_model_data_,
+  // so it is rebuilt from scratch whenever the collision data is (re)assigned.
+  broadphase_manager_.emplace(&model_, &collision_model_, &collision_model_data_);
+
+  // Initialize geometry world placements before the first AABB-tree refit. Without this the world
+  // transforms are uninitialized, which makes the underlying coal manager throw on degenerate
+  // bounding volumes. The per-query path overwrites these placements on every call.
+  pinocchio::updateGeometryPlacements(model_, model_data_, collision_model_, collision_model_data_,
+                                      pinocchio::neutral(model_));
+  broadphase_manager_->update(/*compute_local_aabb=*/true);
+}
+
+bool Scene::hasCollisions(const Eigen::VectorXd& q, const bool debug) const {
+  if (!debug) {
+    // Fast path: broadphase AABB-tree culling, stopping at the first collision. The one-shot
+    // overload runs forward kinematics, updates geometry placements + the AABB tree, then collides.
+    return pinocchio::computeCollisions(model_, model_data_, *broadphase_manager_, q,
+                                        /*stopAtFirstCollision=*/true);
+  }
+
+  // Debug path: evaluate every pair with the naive backend (no stop-at-first) so that all
+  // individual colliding pairs can be printed. The broadphase fast path stops at the first
+  // collision and therefore cannot enumerate every colliding pair.
+  pinocchio::updateGeometryPlacements(model_, model_data_, collision_model_, collision_model_data_,
+                                      q);
+  const auto result =
+      pinocchio::computeCollisions(model_, model_data_, collision_model_, collision_model_data_, q,
+                                   /* stop_at_first_collision*/ false);
+
+  for (size_t k = 0; k < collision_model_.collisionPairs.size(); ++k) {
+    const auto& cp = collision_model_.collisionPairs.at(k);
+    const auto& cr = collision_model_data_.collisionResults.at(k);
+    if (cr.isCollision()) {
+      const auto& body1 = collision_model_.geometryObjects.at(cp.first).name;
+      const auto& body2 = collision_model_.geometryObjects.at(cp.second).name;
+      std::cout << "Collision detected between " << body1 << " and " << body2 << std::endl;
+    }
+  }
+
+  return result;
+}
+
+void Scene::computeCollisionDistances(const Eigen::VectorXd& q) const {
+  pinocchio::computeDistances(model_, model_data_, collision_model_, collision_model_data_, q);
+}
+
+bool Scene::isValidConfiguration(const Eigen::VectorXd& q) const {
+  size_t q_idx = 0;
+  for (const auto& joint_name : joint_names_) {
+    const auto& info = joint_info_map_.at(joint_name);
+    if (info.mimic_info) {
+      // Mimic joints occupy no q slots; limits are enforced on the mimicked parent above.
+      continue;
+    }
+
+    switch (info.type) {
+    case JointType::FLOATING:
+      throw std::runtime_error("Floating joints not yet supported by isValidConfiguration.");
+    case JointType::PLANAR:
+      // The first 2 DOFs (translation) can be bounded, but the last (rotation) is always valid.
+      // However, we still check that it is on the unit circle.
+      for (size_t idx = 0; idx < 2; ++idx) {
+        const auto& lo = info.limits.min_position[idx];
+        const auto& hi = info.limits.max_position[idx];
+        if (q(q_idx + idx) < lo || q(q_idx + idx) > hi) {
+          return false;
+        }
+      }
+      if (std::abs(std::pow(q(q_idx + 2), 2) + std::pow(q(q_idx + 3), 2) - 1.0) > kUnitCircleTol) {
+        return false;
+      }
+      break;
+    case JointType::CONTINUOUS:
+      // Unbounded so always valid, but check whether the representation is on the unit circle.
+      if (std::abs(std::pow(q(q_idx), 2) + std::pow(q(q_idx + 1), 2) - 1.0) > kUnitCircleTol) {
+        return false;
+      }
+      break;
+    default:
+      for (size_t idx = 0; idx < info.num_position_dofs; ++idx) {
+        const auto& lo = info.limits.min_position[idx];
+        const auto& hi = info.limits.max_position[idx];
+        if (q(q_idx + idx) < lo || q(q_idx + idx) > hi) {
+          return false;
+        }
+      }
+    }
+
+    q_idx += info.num_position_dofs;
+  }
+  return true;
+}
+
+Eigen::VectorXd Scene::clampToValidConfiguration(const Eigen::VectorXd& q) const {
+  Eigen::VectorXd result = q;
+  size_t q_idx = 0;
+  for (const auto& joint_name : joint_names_) {
+    const auto& info = joint_info_map_.at(joint_name);
+    if (info.mimic_info) {
+      // Mimic joints occupy no q slots; limits are enforced on the mimicked parent above.
+      continue;
+    }
+
+    switch (info.type) {
+    case JointType::FLOATING:
+      throw std::runtime_error("Floating joints not yet supported by clampToValidConfiguration.");
+    case JointType::PLANAR: {
+      // The first 2 DOFs (translation) can be bounded, but the last (rotation) is always valid.
+      // However, we still renormalize it onto the unit circle.
+      for (size_t idx = 0; idx < 2; ++idx) {
+        const auto& lo = info.limits.min_position[idx];
+        const auto& hi = info.limits.max_position[idx];
+        result(q_idx + idx) = std::clamp(result(q_idx + idx), lo, hi);
+      }
+      const double norm = std::hypot(result(q_idx + 2), result(q_idx + 3));
+      if (norm > 0.0) {
+        result(q_idx + 2) /= norm;
+        result(q_idx + 3) /= norm;
+      } else {
+        result(q_idx + 2) = 1.0;
+        result(q_idx + 3) = 0.0;
+      }
+      break;
+    }
+    case JointType::CONTINUOUS: {
+      // Unbounded so always valid, but renormalize the representation onto the unit circle.
+      const double norm = std::hypot(result(q_idx), result(q_idx + 1));
+      if (norm > 0.0) {
+        result(q_idx) /= norm;
+        result(q_idx + 1) /= norm;
+      } else {
+        result(q_idx) = 1.0;
+        result(q_idx + 1) = 0.0;
+      }
+      break;
+    }
+    default:
+      for (size_t idx = 0; idx < info.num_position_dofs; ++idx) {
+        const auto& lo = info.limits.min_position[idx];
+        const auto& hi = info.limits.max_position[idx];
+        result(q_idx) = std::clamp(result(q_idx), lo, hi);
+      }
+    }
+
+    q_idx += info.num_position_dofs;
+  }
+  return result;
+}
+
+Eigen::VectorXd Scene::toFullJointPositions(const std::string& group_name,
+                                            const Eigen::VectorXd& q) const {
+  Eigen::VectorXd q_out = cur_state_.positions;
+
+  const auto maybe_group_info = getJointGroupInfo(group_name);
+  if (!maybe_group_info) {
+    throw std::runtime_error("Failed to get full joint positions: " + maybe_group_info.error());
+  }
+  const auto& q_indices = maybe_group_info.value().q_indices;
+  if (q_indices.size() != q.size()) {
+    throw std::runtime_error("Failed to get full joint positions: Joint group '" + group_name +
+                             "' has nq=" + std::to_string(q_indices.size()) +
+                             " but the input positions is of size " + std::to_string(q.size()) +
+                             ".");
+  }
+
+  q_out(q_indices) = q;
+  return q_out;
+}
+
+Eigen::VectorXd Scene::interpolate(const Eigen::VectorXd& q_start, const Eigen::VectorXd& q_end,
+                                   const double fraction) const {
+  return pinocchio::interpolate(model_, q_start, q_end, fraction);
+}
+
+void Scene::setJointPositions(const Eigen::VectorXd& positions) {
+  if (positions.size() != model_.nq) {
+    throw std::invalid_argument("setJointPositions: expected " + std::to_string(model_.nq) +
+                                " configuration values (model.nq), got " +
+                                std::to_string(positions.size()) +
+                                ". For robots with mimic joints, use the mimic-enabled model "
+                                "layout (not the expanded URDF DOF count).");
+  }
+  cur_state_.positions = positions;
+}
+
+Eigen::VectorXd Scene::integrate(const Eigen::VectorXd& q, const Eigen::VectorXd& v) const {
+  return pinocchio::integrate(model_, q, v);
+}
+
+Eigen::Matrix4d Scene::forwardKinematics(const Eigen::VectorXd& q, const std::string& frame_name,
+                                         const std::string& base_frame) const {
+  const auto maybe_frame_id = getFrameId(frame_name);
+  if (!maybe_frame_id) {
+    throw std::runtime_error("Failed to get frame ID: " + maybe_frame_id.error());
+  }
+  const auto frame_id = maybe_frame_id.value();
+
+  pinocchio::forwardKinematics(model_, model_data_, q);
+  pinocchio::updateFramePlacement(model_, model_data_, frame_id);
+
+  // If no base_frame is specified then it's from the root frame
+  if (base_frame.empty()) {
+    return model_data_.oMf.at(frame_id).toHomogeneousMatrix();
+  }
+
+  // Otherwise compute the incremental fk from the base_frame
+  const auto maybe_base_id = getFrameId(base_frame);
+  if (!maybe_base_id) {
+    throw std::runtime_error("Failed to get frame ID: " + maybe_base_id.error());
+  }
+  const auto base_id = maybe_base_id.value();
+
+  pinocchio::updateFramePlacement(model_, model_data_, base_id);
+  return (model_data_.oMf.at(base_id).actInv(model_data_.oMf.at(frame_id))).toHomogeneousMatrix();
+}
+
+void Scene::computeFrameJacobian(const Eigen::VectorXd& q, pinocchio::FrameIndex frame_id,
+                                 pinocchio::ReferenceFrame reference_frame,
+                                 Eigen::Ref<Eigen::MatrixXd> jacobian) const {
+  pinocchio::computeFrameJacobian(model_, model_data_, q, frame_id, reference_frame, jacobian);
+}
+
+void Scene::computeRelativeFrameJacobian(const Eigen::VectorXd& q, pinocchio::FrameIndex frame_id,
+                                         const std::string& base_frame,
+                                         pinocchio::ReferenceFrame reference_frame,
+                                         Eigen::Ref<Eigen::MatrixXd> jacobian) const {
+  const auto maybe_base_id = getFrameId(base_frame);
+  if (!maybe_base_id) {
+    throw std::runtime_error("Failed to get base frame ID: " + maybe_base_id.error());
+  }
+  const pinocchio::FrameIndex base_id = maybe_base_id.value();
+
+  // Compute both Jacobians in LOCAL_WORLD_ALIGNED (world orientation, body origin).
+  // This avoids toActionMatrix() convention issues between Pinocchio versions.
+  Eigen::MatrixXd J_ee_lwa = Eigen::MatrixXd::Zero(6, model_.nv);
+  Eigen::MatrixXd J_base_lwa = Eigen::MatrixXd::Zero(6, model_.nv);
+  pinocchio::computeFrameJacobian(model_, model_data_, q, frame_id, pinocchio::LOCAL_WORLD_ALIGNED,
+                                  J_ee_lwa);
+  pinocchio::computeFrameJacobian(model_, model_data_, q, base_id, pinocchio::LOCAL_WORLD_ALIGNED,
+                                  J_base_lwa);
+
+  // oMf for both frames was populated by the computeFrameJacobian calls above
+  const pinocchio::SE3& T_ee = model_data_.oMf.at(frame_id);
+  const pinocchio::SE3& T_base = model_data_.oMf.at(base_id);
+
+  // World-frame relative Jacobian (at EE origin, world orientation).
+  //
+  // This is the transport theorem for the velocity of a point expressed in a moving
+  // frame: the EE velocity relative to the base equals the EE world velocity minus the
+  // base world velocity minus the rigid-body coupling term omega_base x (p_ee - p_base).
+  // Refs: Siciliano et al., "Robotics: Modelling, Planning and Control", Sec. 3.1.1,
+  // Eq. (3.14); Featherstone, "Rigid Body Dynamics Algorithms", Secs. 2.2 and 2.8.
+  //
+  //   v_rel_lin = v_ee_lin - v_base_lin - omega_base x (p_ee - p_base)
+  //             = J_ee_lwa_lin - J_base_lwa_lin + skew(dp) * J_base_lwa_ang
+  //   omega_rel = J_ee_lwa_ang - J_base_lwa_ang
+  //
+  // where dp = p_ee - p_base and skew(dp)*w = dp x w = -(w x dp).
+  //
+  // Guaranteed properties:
+  //   - Joints upstream of both frames (rigid motion)  -> J_rel = 0.
+  //   - Joints that do not affect the base frame       -> J_rel = J_ee_abs.
+  const Eigen::Vector3d dp = T_ee.translation() - T_base.translation();
+
+  Eigen::MatrixXd J_rel_lwa(6, model_.nv);
+  J_rel_lwa.topRows<3>() =
+      J_ee_lwa.topRows<3>() - J_base_lwa.topRows<3>() +
+      (Eigen::Matrix3d() << 0., -dp.z(), dp.y(), dp.z(), 0., -dp.x(), -dp.y(), dp.x(), 0.)
+              .finished() *
+          J_base_lwa.bottomRows<3>();
+  J_rel_lwa.bottomRows<3>() = J_ee_lwa.bottomRows<3>() - J_base_lwa.bottomRows<3>();
+
+  // Convert to the requested reference frame.
+  const pinocchio::SE3 T_rel = T_base.actInv(T_ee);
+  const Eigen::Matrix3d& R_rel = T_rel.rotation();
+
+  switch (reference_frame) {
+  case pinocchio::LOCAL_WORLD_ALIGNED:
+    jacobian = J_rel_lwa;
+    break;
+  case pinocchio::LOCAL:
+    jacobian.topRows<3>() = R_rel.transpose() * J_rel_lwa.topRows<3>();
+    jacobian.bottomRows<3>() = R_rel.transpose() * J_rel_lwa.bottomRows<3>();
+    break;
+  case pinocchio::WORLD: {
+    // Shift from EE origin to world origin: v_world = v_lwa - omega x p_ee.
+    const Eigen::Vector3d& p = T_ee.translation();
+    jacobian.topRows<3>() =
+        J_rel_lwa.topRows<3>() -
+        (Eigen::Matrix3d() << 0., -p.z(), p.y(), p.z(), 0., -p.x(), -p.y(), p.x(), 0.).finished() *
+            J_rel_lwa.bottomRows<3>();
+    jacobian.bottomRows<3>() = J_rel_lwa.bottomRows<3>();
+    break;
+  }
+  }
+}
+
+void Scene::computeJointJacobians(const Eigen::VectorXd& q) const {
+  pinocchio::computeJointJacobians(model_, model_data_, q);
+}
+
+tl::expected<pinocchio::FrameIndex, std::string> Scene::getFrameId(const std::string& name) const {
+  auto it = frame_map_.find(name);
+  if (it == frame_map_.end()) {
+    return tl::make_unexpected("Frame name '" + name + "' not found in frame_map_.");
+  }
+  return it->second;
+}
+
+tl::expected<JointGroupInfo, std::string> Scene::getJointGroupInfo(const std::string& name) const {
+  auto it = joint_group_info_map_.find(name);
+  if (it == joint_group_info_map_.end()) {
+    return tl::make_unexpected("Group name '" + name + "' not found in joint_group_info_map_.");
+  }
+  return it->second;
+}
+
+Eigen::VectorXi Scene::getJointPositionIndices(const std::vector<std::string>& joint_names) const {
+  std::vector<int> q_indices;
+  for (const auto& joint_name : joint_names) {
+    const auto joint_id = model_.getJointId(joint_name);
+    const auto idx_start = model_.idx_qs[joint_id];
+    for (int dof = 0; dof < model_.joints[joint_id].nq(); ++dof) {
+      q_indices.push_back(idx_start + dof);
+    }
+  }
+  return Eigen::VectorXi::Map(q_indices.data(), q_indices.size());
+}
+
+tl::expected<EigenVectorPair, std::string>
+Scene::getPositionLimitVectors(const std::string& group_name, const bool collapsed) const {
+  const auto maybe_joint_group_info = getJointGroupInfo(group_name);
+  if (!maybe_joint_group_info) {
+    return tl::make_unexpected("Failed to get position limit vectors: " +
+                               maybe_joint_group_info.error());
+  }
+  const auto& joint_group_info = maybe_joint_group_info.value();
+
+  // Initialize all limits as infinity and only set the joint DOFs that are finite.
+  const auto num_dofs =
+      collapsed ? joint_group_info.nq_collapsed : joint_group_info.q_indices.size();
+  Eigen::VectorXd lower_limits =
+      Eigen::VectorXd::Constant(num_dofs, -std::numeric_limits<double>::infinity());
+  Eigen::VectorXd upper_limits =
+      Eigen::VectorXd::Constant(num_dofs, std::numeric_limits<double>::infinity());
+  size_t q_idx = 0;
+  for (size_t j_idx = 0; j_idx < joint_group_info.joint_names.size(); ++j_idx) {
+    const auto& joint_name = joint_group_info.joint_names.at(j_idx);
+    const auto maybe_joint_info = getJointInfo(joint_name);
+    if (!maybe_joint_info) {
+      return tl::make_unexpected("Failed to get position limit vectors: " +
+                                 maybe_joint_info.error());
+    }
+    const auto& joint_info = maybe_joint_info.value();
+    if (joint_info.mimic_info) {
+      // Mimic joints have nq=0; they do not occupy slots in the configuration vector.
+      continue;
+    }
+
+    switch (joint_info.type) {
+    case JointType::FLOATING:
+      // Position limits can be finite, orientation stays unlimited.
+      for (int dof = 0; dof < 3; ++dof) {
+        if (joint_info.limits.min_position.size() > dof) {
+          lower_limits(q_idx + dof) = joint_info.limits.min_position(dof);
+        }
+        if (joint_info.limits.max_position.size() > dof) {
+          upper_limits(q_idx + dof) = joint_info.limits.max_position(dof);
+        }
+      }
+      break;
+    case JointType::PLANAR:
+      // Position limits can be finite, orientation stays unlimited.
+      for (int dof = 0; dof < 2; ++dof) {
+        if (joint_info.limits.min_position.size() > dof) {
+          lower_limits(q_idx + dof) = joint_info.limits.min_position(dof);
+        }
+        if (joint_info.limits.max_position.size() > dof) {
+          upper_limits(q_idx + dof) = joint_info.limits.max_position(dof);
+        }
+      }
+      break;
+    case JointType::CONTINUOUS:
+      // Already has infinite limits, no action needed.
+      break;
+    default:  // Prismatic or revolute.
+      if (joint_info.limits.min_position.size() > 0) {
+        lower_limits(q_idx) = joint_info.limits.min_position(0);
+      }
+      if (joint_info.limits.max_position.size() > 0) {
+        upper_limits(q_idx) = joint_info.limits.max_position(0);
+      }
+    }
+
+    q_idx += collapsed ? joint_info.num_velocity_dofs : joint_info.num_position_dofs;
+  }
+  return std::make_pair(lower_limits, upper_limits);
+}
+
+tl::expected<EigenVectorPair, std::string>
+Scene::getVelocityLimitVectors(const std::string& group_name) const {
+  const auto maybe_joint_group_info = getJointGroupInfo(group_name);
+  if (!maybe_joint_group_info) {
+    return tl::make_unexpected("Failed to get velocity limit vectors: " +
+                               maybe_joint_group_info.error());
+  }
+  const auto& joint_group_info = maybe_joint_group_info.value();
+
+  // Initialize all limits as infinity and only set the joint DOFs that are finite.
+  Eigen::VectorXd lower_limits = Eigen::VectorXd::Constant(
+      joint_group_info.v_indices.size(), -std::numeric_limits<double>::infinity());
+  Eigen::VectorXd upper_limits = Eigen::VectorXd::Constant(joint_group_info.v_indices.size(),
+                                                           std::numeric_limits<double>::infinity());
+  size_t v_idx = 0;
+  for (size_t j_idx = 0; j_idx < joint_group_info.joint_names.size(); ++j_idx) {
+    const auto& joint_name = joint_group_info.joint_names.at(j_idx);
+    const auto maybe_joint_info = getJointInfo(joint_name);
+    if (!maybe_joint_info) {
+      return tl::make_unexpected("Failed to get velocity limit vectors: " +
+                                 maybe_joint_info.error());
+    }
+    const auto& joint_info = maybe_joint_info.value();
+
+    for (size_t dof = 0; dof < joint_info.num_velocity_dofs; ++dof) {
+      const auto& max_vel = joint_info.limits.max_velocity(dof);
+      lower_limits(v_idx + dof) = -max_vel;
+      upper_limits(v_idx + dof) = max_vel;
+    }
+    v_idx += joint_info.num_velocity_dofs;
+  }
+  return std::make_pair(lower_limits, upper_limits);
+}
+
+tl::expected<EigenVectorPair, std::string>
+Scene::getAccelerationLimitVectors(const std::string& group_name) const {
+  const auto maybe_joint_group_info = getJointGroupInfo(group_name);
+  if (!maybe_joint_group_info) {
+    return tl::make_unexpected("Failed to get acceleration limit vectors: " +
+                               maybe_joint_group_info.error());
+  }
+  const auto& joint_group_info = maybe_joint_group_info.value();
+
+  // Initialize all limits as infinity and only set the joint DOFs that are finite.
+  Eigen::VectorXd lower_limits = Eigen::VectorXd::Constant(
+      joint_group_info.v_indices.size(), -std::numeric_limits<double>::infinity());
+  Eigen::VectorXd upper_limits = Eigen::VectorXd::Constant(joint_group_info.v_indices.size(),
+                                                           std::numeric_limits<double>::infinity());
+  size_t v_idx = 0;
+  for (size_t j_idx = 0; j_idx < joint_group_info.joint_names.size(); ++j_idx) {
+    const auto& joint_name = joint_group_info.joint_names.at(j_idx);
+    const auto maybe_joint_info = getJointInfo(joint_name);
+    if (!maybe_joint_info) {
+      return tl::make_unexpected("Failed to get acceleration limit vectors: " +
+                                 maybe_joint_info.error());
+    }
+    const auto& joint_info = maybe_joint_info.value();
+
+    for (size_t dof = 0; dof < joint_info.num_velocity_dofs; ++dof) {
+      const auto& max_accel = joint_info.limits.max_acceleration(dof);
+      lower_limits(v_idx + dof) = -max_accel;
+      upper_limits(v_idx + dof) = max_accel;
+    }
+    v_idx += joint_info.num_velocity_dofs;
+  }
+  return std::make_pair(lower_limits, upper_limits);
+}
+
+tl::expected<EigenVectorPair, std::string>
+Scene::getJerkLimitVectors(const std::string& group_name) const {
+  const auto maybe_joint_group_info = getJointGroupInfo(group_name);
+  if (!maybe_joint_group_info) {
+    return tl::make_unexpected("Failed to get jerk limit vectors: " +
+                               maybe_joint_group_info.error());
+  }
+  const auto& joint_group_info = maybe_joint_group_info.value();
+
+  // Initialize all limits as infinity and only set the joint DOFs that are finite.
+  Eigen::VectorXd lower_limits = Eigen::VectorXd::Constant(
+      joint_group_info.v_indices.size(), -std::numeric_limits<double>::infinity());
+  Eigen::VectorXd upper_limits = Eigen::VectorXd::Constant(joint_group_info.v_indices.size(),
+                                                           std::numeric_limits<double>::infinity());
+  size_t v_idx = 0;
+  for (size_t j_idx = 0; j_idx < joint_group_info.joint_names.size(); ++j_idx) {
+    const auto& joint_name = joint_group_info.joint_names.at(j_idx);
+    const auto maybe_joint_info = getJointInfo(joint_name);
+    if (!maybe_joint_info) {
+      return tl::make_unexpected("Failed to get jerk limit vectors: " + maybe_joint_info.error());
+    }
+    const auto& joint_info = maybe_joint_info.value();
+
+    for (size_t dof = 0; dof < joint_info.num_velocity_dofs; ++dof) {
+      const auto& max_jerk = joint_info.limits.max_jerk(dof);
+      lower_limits(v_idx + dof) = -max_jerk;
+      upper_limits(v_idx + dof) = max_jerk;
+    }
+    v_idx += joint_info.num_velocity_dofs;
+  }
+  return std::make_pair(lower_limits, upper_limits);
+}
+
+tl::expected<void, std::string> Scene::addBoxGeometry(const std::string& name,
+                                                      const std::string& parent_frame,
+                                                      const Box& box, const Eigen::Matrix4d& tform,
+                                                      const Eigen::Vector4d& color) {
+  const auto maybe_parent_frame_id = getFrameId(parent_frame);
+  if (!maybe_parent_frame_id) {
+    return tl::make_unexpected("Failed to add box: " + maybe_parent_frame_id.error());
+  }
+  const auto& parent_frame_id = maybe_parent_frame_id.value();
+  const auto parent_joint_id = model_.frames.at(parent_frame_id).parentJoint;
+
+  pinocchio::GeometryObject geom_obj{name, parent_joint_id, parent_frame_id, pinocchio::SE3(tform),
+                                     box.geom_ptr};
+  geom_obj.meshColor = color;
+  return addGeometry(geom_obj);
+}
+
+tl::expected<void, std::string> Scene::addSphereGeometry(const std::string& name,
+                                                         const std::string& parent_frame,
+                                                         const Sphere& sphere,
+                                                         const Eigen::Matrix4d& tform,
+                                                         const Eigen::Vector4d& color) {
+  const auto maybe_parent_frame_id = getFrameId(parent_frame);
+  if (!maybe_parent_frame_id) {
+    return tl::make_unexpected("Failed to add sphere: " + maybe_parent_frame_id.error());
+  }
+  const auto& parent_frame_id = maybe_parent_frame_id.value();
+  const auto parent_joint_id = model_.frames.at(parent_frame_id).parentJoint;
+
+  pinocchio::GeometryObject geom_obj{name, parent_joint_id, parent_frame_id, pinocchio::SE3(tform),
+                                     sphere.geom_ptr};
+  geom_obj.meshColor = color;
+  return addGeometry(geom_obj);
+}
+
+tl::expected<void, std::string> Scene::addCylinderGeometry(const std::string& name,
+                                                           const std::string& parent_frame,
+                                                           const Cylinder& cylinder,
+                                                           const Eigen::Matrix4d& tform,
+                                                           const Eigen::Vector4d& color) {
+  const auto maybe_parent_frame_id = getFrameId(parent_frame);
+  if (!maybe_parent_frame_id) {
+    return tl::make_unexpected("Failed to add cylinder: " + maybe_parent_frame_id.error());
+  }
+  const auto& parent_frame_id = maybe_parent_frame_id.value();
+  const auto parent_joint_id = model_.frames.at(parent_frame_id).parentJoint;
+
+  pinocchio::GeometryObject geom_obj{name, parent_joint_id, parent_frame_id, pinocchio::SE3(tform),
+                                     cylinder.geom_ptr};
+  geom_obj.meshColor = color;
+  return addGeometry(geom_obj);
+}
+
+tl::expected<void, std::string>
+Scene::addMeshGeometry(const std::string& name, const std::string& parent_frame, const Mesh& mesh,
+                       const Eigen::Matrix4d& tform, const Eigen::Vector4d& color) {
+  if (!mesh.geom_ptr) {
+    return tl::make_unexpected("Failed to add mesh: mesh geometry is null.");
+  }
+  const auto maybe_parent_frame_id = getFrameId(parent_frame);
+  if (!maybe_parent_frame_id) {
+    return tl::make_unexpected("Failed to add mesh: " + maybe_parent_frame_id.error());
+  }
+  const auto& parent_frame_id = maybe_parent_frame_id.value();
+  const auto parent_joint_id = model_.frames.at(parent_frame_id).parentJoint;
+
+  pinocchio::GeometryObject geom_obj{name, parent_joint_id, parent_frame_id, pinocchio::SE3(tform),
+                                     mesh.geom_ptr};
+  geom_obj.meshColor = color;
+  return addGeometry(geom_obj);
+}
+
+tl::expected<void, std::string> Scene::addOcTreeGeometry(const std::string& name,
+                                                         const std::string& parent_frame,
+                                                         const OcTree& octree,
+                                                         const Eigen::Matrix4d& tform,
+                                                         const Eigen::Vector4d& color) {
+  const auto maybe_parent_frame_id = getFrameId(parent_frame);
+  if (!maybe_parent_frame_id) {
+    return tl::make_unexpected("Failed to add octree: " + maybe_parent_frame_id.error());
+  }
+  const auto& parent_frame_id = maybe_parent_frame_id.value();
+  const auto parent_joint_id = model_.frames.at(parent_frame_id).parentJoint;
+
+  pinocchio::GeometryObject geom_obj{name, parent_joint_id, parent_frame_id, pinocchio::SE3(tform),
+                                     octree.geom_ptr};
+  geom_obj.meshColor = color;
+  return addGeometry(geom_obj);
+}
+
+tl::expected<void, std::string> Scene::addGeometry(const pinocchio::GeometryObject& geom_obj) {
+  auto it = collision_geometry_map_.find(geom_obj.name);
+  if (it != collision_geometry_map_.end()) {
+    return tl::make_unexpected("Object '" + geom_obj.name +
+                               "' already exists in the scene. Cannot add.");
+  }
+
+  const auto collision_geom_idx = collision_model_.addGeometryObject(geom_obj, model_);
+  collision_geometry_map_[geom_obj.name] = collision_geom_idx;
+
+  // Add all collision pairs
+  // TODO: Allow specifying filtered geometries
+  for (size_t idx = 0; idx < collision_model_.ngeoms; ++idx) {
+    if (idx == collision_geom_idx) {
+      continue;  // Don't add a self-collision pair.
+    }
+    collision_model_.addCollisionPair(pinocchio::CollisionPair(idx, collision_geom_idx));
+  }
+
+  collision_model_data_ = pinocchio::GeometryData(collision_model_);
+  rebuildBroadphaseManager();
+  return {};
+}
+
+tl::expected<void, std::string> Scene::updateGeometryPlacement(const std::string& name,
+                                                               const std::string& parent_frame,
+                                                               Eigen::Matrix4d& tform) {
+  auto it = collision_geometry_map_.find(name);
+  if (it == collision_geometry_map_.end()) {
+    return tl::make_unexpected("Could not find object '" + name + "' to update.");
+  }
+  const auto& collision_geom_idx = it->second;
+
+  const auto maybe_parent_frame_id = getFrameId(parent_frame);
+  if (!maybe_parent_frame_id) {
+    return tl::make_unexpected(maybe_parent_frame_id.error());
+  }
+  const auto parent_frame_id = maybe_parent_frame_id.value();
+
+  auto& collision_geom = collision_model_.geometryObjects[collision_geom_idx];
+  collision_geom.parentFrame = parent_frame_id;
+  collision_geom.parentJoint = model_.frames[parent_frame_id].parentJoint;
+  collision_geom.placement = pinocchio::SE3(tform);
+  return {};
+}
+
+tl::expected<void, std::string> Scene::removeGeometry(const std::string& name) {
+  auto it = collision_geometry_map_.find(name);
+  if (it == collision_geometry_map_.end()) {
+    return tl::make_unexpected("Could not find object '" + name + "' to remove.");
+  }
+
+  // Update all the collision object indices that came after the current object,
+  // since Pinocchio shifts them down when an object is removed.
+  const auto old_geom_idx = it->second;
+  for (auto& [other_name, index] : collision_geometry_map_) {
+    if (index > old_geom_idx) {
+      --index;
+    }
+  }
+
+  collision_model_.removeGeometryObject(name);
+  collision_geometry_map_.erase(name);
+  collision_model_data_ = pinocchio::GeometryData(collision_model_);
+  rebuildBroadphaseManager();
+  return {};
+}
+
+tl::expected<std::vector<pinocchio::GeomIndex>, std::string>
+Scene::getCollisionGeometryIds(const std::string& body) {
+  // First look for the body in the list of external collision geometries.
+  auto it = collision_geometry_map_.find(body);
+  if (it != collision_geometry_map_.end()) {
+    return std::vector<pinocchio::GeomIndex>{it->second};
+  }
+
+  // Otherwise, look through the Pinocchio model itself.
+  const auto maybe_body_frame_id = getFrameId(body);
+  if (!maybe_body_frame_id) {
+    return tl::make_unexpected("Could not get collision geometry IDs: " +
+                               maybe_body_frame_id.error());
+  }
+  const auto& body_frame_id = maybe_body_frame_id.value();
+
+  std::vector<pinocchio::GeomIndex> collision_geom_ids;
+  for (size_t idx = 0; idx < static_cast<size_t>(collision_model_.ngeoms); ++idx) {
+    if (collision_model_.geometryObjects.at(idx).parentFrame == body_frame_id) {
+      collision_geom_ids.push_back(idx);
+    }
+  }
+  return collision_geom_ids;
+}
+
+tl::expected<void, std::string> Scene::setCollisions(const std::string& body1,
+                                                     const std::string& body2, const bool enable) {
+
+  const auto maybe_body1_collision_geom_ids = getCollisionGeometryIds(body1);
+  if (!maybe_body1_collision_geom_ids) {
+    return tl::make_unexpected("Could not set collisions: " +
+                               maybe_body1_collision_geom_ids.error());
+  }
+  const auto& body1_collision_geom_ids = maybe_body1_collision_geom_ids.value();
+
+  const auto maybe_body2_collision_geom_ids = getCollisionGeometryIds(body2);
+  if (!maybe_body2_collision_geom_ids) {
+    return tl::make_unexpected("Could not set collisions: " +
+                               maybe_body2_collision_geom_ids.error());
+  }
+  const auto& body2_collision_geom_ids = maybe_body2_collision_geom_ids.value();
+
+  for (const auto& body1_id : body1_collision_geom_ids) {
+    for (const auto& body2_id : body2_collision_geom_ids) {
+      const auto pair = pinocchio::CollisionPair(body1_id, body2_id);
+      if (enable) {
+        collision_model_.addCollisionPair(pair);
+      } else {
+        collision_model_.removeCollisionPair(pair);
+      }
+    }
+  }
+  collision_model_data_ = pinocchio::GeometryData(collision_model_);
+  rebuildBroadphaseManager();
+  return {};
+}
+
+std::ostream& operator<<(std::ostream& os, const Scene& scene) {
+  os << "Scene: " << scene.name_ << "\n";
+  os << "Joint names: ";
+  for (const auto& joint_name : scene.joint_names_) {
+    os << joint_name << " ";
+  }
+  os << "\n";
+  os << "Joint information:\n";
+  for (const auto& joint_name : scene.joint_names_) {
+    const auto& info = scene.joint_info_map_.at(joint_name);
+    os << "  " << joint_name << ":\n";
+    if (info.mimic_info) {
+      os << "    mimics " << info.mimic_info->mimicked_joint_name << "\n";
+      os << "    scaling: " << info.mimic_info->scaling;
+      os << ", offset: " << info.mimic_info->offset << "\n";
+    } else {
+      const auto& limits = info.limits;
+      os << "    min positions: " << limits.min_position.transpose() << "\n";
+      os << "    max positions: " << limits.max_position.transpose() << "\n";
+      os << "    max velocity: " << limits.max_velocity.transpose() << "\n";
+      os << "    max acceleration: " << limits.max_acceleration.transpose() << "\n";
+      os << "    max jerk: " << limits.max_jerk.transpose() << "\n";
+    }
+  }
+  os << "Joint group information:\n";
+  for (const auto& [group_name, group_info] : scene.joint_group_info_map_) {
+    os << "  [" << group_name << "] " << group_info;
+  }
+  os << "State:\n";
+  os << "  positions: " << scene.cur_state_.positions.transpose() << "\n";
+  os << "  velocities: " << scene.cur_state_.velocities.transpose() << "\n";
+  os << "  accelerations: " << scene.cur_state_.accelerations.transpose() << "\n";
+  return os;
+}
+
+}  // namespace robot_toolbox

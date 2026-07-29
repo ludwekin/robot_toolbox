@@ -1,0 +1,7 @@
+@PACKAGE_INIT@
+
+find_package(robot_toolbox REQUIRED)
+find_package(robot_toolbox_oink REQUIRED)
+find_package(robot_toolbox_toppra REQUIRED)
+
+include("${CMAKE_CURRENT_LIST_DIR}/robot_toolbox_cartesian_planningTargets.cmake")

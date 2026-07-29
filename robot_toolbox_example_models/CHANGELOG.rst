@@ -1,0 +1,55 @@
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Changelog for package robot_toolbox_example_models
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+0.5.1 (2026-07-13)
+------------------
+* Make nanobind-dev and python3-dev build dependencies in package.xml (`#264 <https://github.com/ludwekin/robot_toolbox/issues/264>`_)
+* Contributors: Sebastian Castro
+
+0.5.0 (2026-07-07)
+------------------
+* Add pixi Support for osx-arm64 and missing docs pages (`#248 <https://github.com/ludwekin/robot_toolbox/issues/248>`_)
+* Make `ConfigurationTask` runtime tunable and add `AccelerationLimit` (`#250 <https://github.com/ludwekin/robot_toolbox/issues/250>`_)
+* Add clang-tidy (`#182 <https://github.com/ludwekin/robot_toolbox/issues/182>`_)
+* Store list of link names in group info (`#253 <https://github.com/ludwekin/robot_toolbox/issues/253>`_)
+* Add Reachback mobile manipulator model (`#227 <https://github.com/ludwekin/robot_toolbox/issues/227>`_)
+* Contributors: Erik Holum, Sebastian Castro, Sebastian Jahr, Stephanie Eng
+
+0.4.0 (2026-06-02)
+------------------
+* Modularize Python bindings (`#221 <https://github.com/ludwekin/robot_toolbox/issues/221>`_)
+* Use native mimic joint functionality in Pinocchio (`#214 <https://github.com/ludwekin/robot_toolbox/issues/214>`_)
+* Support planar joints (`#209 <https://github.com/ludwekin/robot_toolbox/issues/209>`_)
+* Add Stretch4 model (`#208 <https://github.com/ludwekin/robot_toolbox/issues/208>`_)
+* Contributors: Ola Ghattas, Sebastian Castro
+
+0.3.0 (2026-04-18)
+------------------
+* Add octree support (`#139 <https://github.com/ludwekin/robot_toolbox/issues/139>`_)
+* Add scene methods to get joint limit vectors (`#162 <https://github.com/ludwekin/robot_toolbox/issues/162>`_)
+* Contributors: Cihat Kurtuluş Altıparmak, Sebastian Castro
+
+0.2.0 (2026-02-16)
+------------------
+
+0.1.0 (2026-01-19)
+------------------
+* CMake and example model path fixes for conda-forge building (`#112 <https://github.com/ludwekin/robot_toolbox/issues/112>`_)
+* Add SO-101 arm model (`#106 <https://github.com/ludwekin/robot_toolbox/issues/106>`_)
+* Organize examples (`#95 <https://github.com/ludwekin/robot_toolbox/issues/95>`_)
+* Add initial ReadTheDocs setup (`#90 <https://github.com/ludwekin/robot_toolbox/issues/90>`_)
+* Support collision objects in scene (`#80 <https://github.com/ludwekin/robot_toolbox/issues/80>`_)
+* Add ros2_control tags to Franka xacro (`#84 <https://github.com/ludwekin/robot_toolbox/issues/84>`_)
+* Make example models locatable in Rviz (`#82 <https://github.com/ludwekin/robot_toolbox/issues/82>`_)
+* Support joint groups (`#64 <https://github.com/ludwekin/robot_toolbox/issues/64>`_)
+* Add Kinova + Robotiq model, initial limited support for continuous and mimic joints (`#59 <https://github.com/ludwekin/robot_toolbox/issues/59>`_)
+* Reorder ament_cmake include in CMakeLists to resolve test and symlink install issues (`#63 <https://github.com/ludwekin/robot_toolbox/issues/63>`_)
+* Add an example model with two fr3s (`#50 <https://github.com/ludwekin/robot_toolbox/issues/50>`_)
+* Organize Python bindings (`#51 <https://github.com/ludwekin/robot_toolbox/issues/51>`_)
+* Specify acceleration and jerk limits through YAML config file (`#45 <https://github.com/ludwekin/robot_toolbox/issues/45>`_)
+* Add Franka model and examples (`#34 <https://github.com/ludwekin/robot_toolbox/issues/34>`_)
+* Add vanilla CMake workflow (`#12 <https://github.com/ludwekin/robot_toolbox/issues/12>`_)
+* Test all active ROS distros (`#11 <https://github.com/ludwekin/robot_toolbox/issues/11>`_)
+* Move models to `robot_toolbox_example_models` package (`#7 <https://github.com/ludwekin/robot_toolbox/issues/7>`_)
+* Contributors: Erik Holum, Sebastian Castro

@@ -1,0 +1,9 @@
+@PACKAGE_INIT@
+
+find_package(Eigen3 REQUIRED)
+find_package(pinocchio REQUIRED)
+find_package(tinyxml2_vendor QUIET)
+find_package(TinyXML2 QUIET)
+find_package(console_bridge QUIET)
+
+include("${CMAKE_CURRENT_LIST_DIR}/robot_toolboxTargets.cmake")

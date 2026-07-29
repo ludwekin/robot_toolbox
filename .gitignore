@@ -1,0 +1,17 @@
+**/__pycache__
+**/build/
+**/install/
+
+.claude
+.vscode
+
+# pixi environments
+.pixi
+*.egg-info
+
+# Python packaging artifacts
+dist/
+wheelhouse/
+
+# Benchmarking results
+pytest_benchmarks.json

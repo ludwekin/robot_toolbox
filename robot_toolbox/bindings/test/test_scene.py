@@ -1,0 +1,360 @@
+"""
+Unit tests for scenes in Robot_Toolbox.
+"""
+
+from pathlib import Path
+
+import pytest
+import numpy as np
+import pinocchio as pin
+
+from robot_toolbox.core import (
+    hasCollisionsAlongPath,
+    Box,
+    Cylinder,
+    JointType,
+    Mesh,
+    Scene,
+    Sphere,
+)
+from robot_toolbox.example_models import get_install_prefix
+
+
+URDF = """
+<robot name="robot">
+  <link name="base_link"/>
+  <link name="link1" />
+  <link name="link2" />
+  <link name="link3" />
+  <joint name="continuous_joint" type="continuous">
+    <parent link="base_link"/>
+    <child link="link1"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+  </joint>
+  <joint name="revolute_joint" type="revolute">
+    <parent link="link1"/>
+    <child link="link2"/>
+    <origin xyz="0 0 0.5" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-3.14" upper="3.14" effort="100" velocity="1.0"/>
+  </joint>
+  <joint name="mimic_joint" type="revolute">
+    <parent link="link2"/>
+    <child link="link3"/>
+    <origin xyz="0 0 0.5" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-3.14" upper="3.14" effort="100" velocity="1.0"/>
+    <mimic joint="revolute_joint" multiplier="1.0" offset="0.0"/>
+  </joint>
+</robot>
+"""
+
+SRDF = """
+<robot name="robot">
+  <group name="arm">
+    <joint name="revolute_joint"/>
+    <joint name="mimic_joint"/>
+  </group>
+  <disable_collisions link1="base_link" link2="link1" reason="Adjacent"/>
+  <disable_collisions link1="link1" link2="link2" reason="Adjacent"/>
+  <disable_collisions link1="link2" link2="link3" reason="Adjacent"/>
+</robot>
+"""
+
+
+@pytest.fixture
+def test_scene() -> Scene:
+    robot_toolbox_examples_dir = Path(get_install_prefix()) / "share"
+    robot_toolbox_models_dir = robot_toolbox_examples_dir / "robot_toolbox_example_models" / "models"
+    urdf_path = robot_toolbox_models_dir / "ur_robot_model" / "ur5_gripper.urdf"
+    srdf_path = robot_toolbox_models_dir / "ur_robot_model" / "ur5_gripper.srdf"
+    package_paths = [robot_toolbox_examples_dir]
+    yaml_config_path = robot_toolbox_models_dir / "ur_robot_model" / "ur5_config.yaml"
+
+    return Scene("test_scene", urdf_path, srdf_path, package_paths, yaml_config_path)
+
+
+def test_scene_properties(test_scene: Scene) -> None:
+    assert test_scene.getName() == "test_scene"
+    expected_joint_names = [
+        "shoulder_pan_joint",
+        "shoulder_lift_joint",
+        "elbow_joint",
+        "wrist_1_joint",
+        "wrist_2_joint",
+        "wrist_3_joint",
+    ]
+    assert test_scene.getJointNames() == expected_joint_names
+    assert test_scene.getJointNamesWithMimics() == expected_joint_names
+    assert np.allclose(
+        test_scene.getCurrentJointPositionsWithMimics(),
+        test_scene.getCurrentJointPositions(),
+    )
+
+    joint_info = test_scene.getJointInfo("shoulder_pan_joint")
+    assert joint_info.type == JointType.REVOLUTE
+    assert joint_info.num_position_dofs == 1
+    assert joint_info.num_velocity_dofs == 1
+    assert np.allclose(joint_info.limits.min_position, np.array([-np.pi]))
+    assert np.allclose(joint_info.limits.max_position, np.array([np.pi]))
+    assert np.allclose(joint_info.limits.max_velocity, np.array([3.15]))
+    assert np.allclose(joint_info.limits.max_acceleration, np.array([5.0]))
+    assert np.allclose(joint_info.limits.max_jerk, np.array([10.0]))
+
+    print(test_scene)  # Test printing for good measure
+
+
+def test_random_positions(test_scene: Scene) -> None:
+    # Test subsequent pseudorandom values.
+    orig_random_positions = test_scene.randomPositions()
+    new_random_positions = test_scene.randomPositions()
+    assert np.all(np.not_equal(orig_random_positions, new_random_positions))
+
+    # Test seeded values.
+    test_scene.setRngSeed(1234)
+    orig_seeded_positions = test_scene.randomPositions()
+    test_scene.setRngSeed(1234)  # reset seed
+    new_seeded_positions = test_scene.randomPositions()
+    assert np.all(np.equal(orig_seeded_positions, new_seeded_positions))
+
+
+def test_collision_check(test_scene: Scene) -> None:
+    # Collision free
+    q_free = np.array([0.0, -1.57, 0.0, 0.0, 0.0, 0.0])
+    assert not test_scene.hasCollisions(q_free)
+
+    # In collision
+    q_coll = np.array([0.0, -1.57, 3.0, 0.0, 0.0, 0.0])
+    assert test_scene.hasCollisions(q_coll)
+
+
+def test_collision_check_along_path(test_scene: Scene) -> None:
+    # Collision free
+    q_start_free = np.array([0.0, -1.57, 0.0, 0.0, 0.0, 0.0])
+    q_end_free = np.array([1.0, -1.57, 1.57, 0.0, 0.0, 0.0])
+    assert not hasCollisionsAlongPath(test_scene, q_start_free, q_end_free, 0.05)
+
+    # In collision
+    q_end_coll = np.array([0.0, -1.57, 3.0, 0.0, 0.0, 0.0])
+    assert hasCollisionsAlongPath(test_scene, q_start_free, q_end_coll, 0.05)
+
+
+def test_create_frame_map(test_scene: Scene) -> None:
+    robot_toolbox_examples_dir = Path(get_install_prefix()) / "share"
+    robot_toolbox_models_dir = robot_toolbox_examples_dir / "robot_toolbox_example_models" / "models"
+    urdf_path = robot_toolbox_models_dir / "ur_robot_model" / "ur5_gripper.urdf"
+    package_paths = [robot_toolbox_examples_dir]
+    model, _, _ = pin.buildModelsFromUrdf(urdf_path, package_dirs=package_paths)
+    for frame in model.frames:
+        if frame.name == "universe":
+            continue
+        assert test_scene.getFrameId(frame.name) == model.getFrameId(frame.name)
+
+
+def test_collision_geometry(test_scene: Scene) -> None:
+    # Nominally, this configuration is collision free
+    q = np.zeros(6)
+    assert not test_scene.hasCollisions(q)
+
+    # Add some collision objects
+    color = np.array([0.5, 0.5, 0.5, 0.5])
+    box_tform = np.eye(4)
+    box_tform[2, 3] = 1.0  # z position
+    test_scene.addBoxGeometry(
+        "test_box", "universe", Box(1.0, 1.0, 0.5), box_tform, color
+    )
+
+    sphere_tform = np.eye(4)
+    sphere_tform[0, 3] = 3.0  # x position
+    test_scene.addSphereGeometry(
+        "test_sphere", "universe", Sphere(0.5), sphere_tform, color
+    )
+
+    cylinder_tform = np.eye(4)
+    cylinder_tform[0, 3] = -3.0  # x position
+    test_scene.addCylinderGeometry(
+        "test_cylinder", "universe", Cylinder(0.25, 1.0), cylinder_tform, color
+    )
+
+    assert not test_scene.hasCollisions(q)  # should still be collision free
+
+    # Now move one of the collision objects to be in collision.
+    sphere_tform[0, 3] = 0.0
+    test_scene.updateGeometryPlacement("test_sphere", "universe", sphere_tform)
+    assert test_scene.hasCollisions(q)
+
+    # Remove the collision object and verify that the robot is no longer in collision.
+    test_scene.removeGeometry("test_sphere")
+    assert not test_scene.hasCollisions(q)
+
+    # Move the cylinder so it is in collision with the robot.
+    cylinder_tform[0, 3] = 0.0
+    test_scene.updateGeometryPlacement("test_cylinder", "universe", cylinder_tform)
+    assert test_scene.hasCollisions(q)
+
+    # Remove the cylinder and verify that the robot is no longer in collision.
+    test_scene.removeGeometry("test_cylinder")
+    assert not test_scene.hasCollisions(q)
+
+
+def test_collision_mesh_geometry(test_scene: Scene) -> None:
+    # Nominally, this configuration is collision free
+    q = np.zeros(6)
+    assert not test_scene.hasCollisions(q)
+
+    color = np.array([0.5, 0.5, 0.5, 0.5])
+
+    # Resolve mesh paths from the example models package.
+    robot_toolbox_examples_dir = Path(get_install_prefix()) / "share"
+    robot_toolbox_models_dir = robot_toolbox_examples_dir / "robot_toolbox_example_models" / "models"
+    stl_path = (
+        robot_toolbox_models_dir / "ur_robot_model" / "meshes" / "collision" / "wrist3.stl"
+    )
+    dae_path = (
+        robot_toolbox_models_dir / "ur_robot_model" / "meshes" / "visual" / "wrist3.dae"
+    )
+
+    # Place both meshes overlapping the robot base so they are in collision.
+    in_collision_tform = np.eye(4)
+    test_scene.addMeshGeometry(
+        "test_stl_mesh", "universe", Mesh(stl_path), in_collision_tform, color
+    )
+    assert test_scene.hasCollisions(q)
+
+    test_scene.addMeshGeometry(
+        "test_dae_mesh", "universe", Mesh(dae_path), in_collision_tform, color
+    )
+    assert test_scene.hasCollisions(q)
+
+    # Move both meshes far away so they are no longer in collision.
+    collision_free_tform = np.eye(4)
+    collision_free_tform[0, 3] = 5.0
+    test_scene.updateGeometryPlacement(
+        "test_stl_mesh", "universe", collision_free_tform
+    )
+    collision_free_tform[0, 3] = -5.0
+    test_scene.updateGeometryPlacement(
+        "test_dae_mesh", "universe", collision_free_tform
+    )
+    assert not test_scene.hasCollisions(q)
+
+
+def test_set_collisions(test_scene: Scene) -> None:
+    # Nominally, this configuration is collision free
+    q = np.zeros(6)
+    assert not test_scene.hasCollisions(q)
+
+    # Add a collision object such that the configuration is in collision.
+    sphere_tform = np.eye(4)
+    sphere_tform[0, 3] = 0.6
+    test_scene.addSphereGeometry(
+        "test_sphere",
+        "universe",
+        Sphere(0.1),
+        sphere_tform,
+        np.array([0.5, 0.5, 0.5, 0.5]),
+    )
+    assert test_scene.hasCollisions(q)
+
+    # Use the frame names, which should automatically look up the corresponding collision geometries.
+    test_scene.setCollisions("forearm_link", "test_sphere", False)
+    assert not test_scene.hasCollisions(q)
+
+    # Now re-add the collision pair, which should re-enable collision.
+    test_scene.setCollisions("test_sphere", "forearm_link", True)
+    assert test_scene.hasCollisions(q)
+
+    # Add an invalid collision pair for check for errors.
+    with pytest.raises(RuntimeError) as exc_info:
+        test_scene.setCollisions("nonexistent_link", "test_sphere", True)
+    expected_error = (
+        "Could not set collisions: Could not get collision geometry IDs: "
+        "Frame name 'nonexistent_link' not found in frame_map_."
+    )
+    assert str(exc_info.value) == expected_error
+
+
+def test_position_limits_vector(test_scene: Scene) -> None:
+    expected_lower_limits = np.array(
+        [-3.14159, -3.14159, -3.14159, -3.14159, -3.14159, -3.14159]
+    )
+    expected_upper_limits = np.array(
+        [3.14159, 3.14159, 3.14159, 3.14159, 3.14159, 3.14159]
+    )
+
+    # Default group (all joints)
+    lower_limits, upper_limits = test_scene.getPositionLimitVectors()
+    assert np.allclose(lower_limits, expected_lower_limits)
+    assert np.allclose(upper_limits, expected_upper_limits)
+
+    # Specific group (in this case, it's the same as all joints)
+    lower_limits, upper_limits = test_scene.getPositionLimitVectors("arm")
+    assert np.allclose(lower_limits, expected_lower_limits)
+    assert np.allclose(upper_limits, expected_upper_limits)
+
+
+def test_velocity_limits_vector(test_scene: Scene) -> None:
+    expected_lower_limits = np.array([-3.15, -3.15, -3.15, -3.2, -3.2, -3.2])
+    expected_upper_limits = np.array([3.15, 3.15, 3.15, 3.2, 3.2, 3.2])
+
+    # Default group (all joints)
+    lower_limits, upper_limits = test_scene.getVelocityLimitVectors()
+    assert np.allclose(lower_limits, expected_lower_limits)
+    assert np.allclose(upper_limits, expected_upper_limits)
+
+    # Specific group (in this case, it's the same as all joints)
+    lower_limits, upper_limits = test_scene.getVelocityLimitVectors("arm")
+    assert np.allclose(lower_limits, expected_lower_limits)
+    assert np.allclose(upper_limits, expected_upper_limits)
+
+
+def test_acceleration_limits_vector(test_scene: Scene) -> None:
+    expected_lower_limits = np.array([-5.0, -5.0, -5.0, -5.0, -5.0, -5.0])
+    expected_upper_limits = np.array([5.0, 5.0, 5.0, 5.0, 5.0, 5.0])
+
+    # Default group (all joints)
+    lower_limits, upper_limits = test_scene.getAccelerationLimitVectors()
+    assert np.allclose(lower_limits, expected_lower_limits)
+    assert np.allclose(upper_limits, expected_upper_limits)
+
+    # Specific group (in this case, it's the same as all joints)
+    lower_limits, upper_limits = test_scene.getAccelerationLimitVectors("arm")
+    assert np.allclose(lower_limits, expected_lower_limits)
+    assert np.allclose(upper_limits, expected_upper_limits)
+
+
+def test_jerk_limits_vector(test_scene: Scene) -> None:
+    expected_lower_limits = np.array([-10.0, -10.0, -10.0, -10.0, -10.0, -10.0])
+    expected_upper_limits = np.array([10.0, 10.0, 10.0, 10.0, 10.0, 10.0])
+
+    # Default group (all joints)
+    lower_limits, upper_limits = test_scene.getJerkLimitVectors()
+    assert np.allclose(lower_limits, expected_lower_limits)
+    assert np.allclose(upper_limits, expected_upper_limits)
+
+    # Specific group (in this case, it's the same as all joints)
+    lower_limits, upper_limits = test_scene.getJerkLimitVectors("arm")
+    assert np.allclose(lower_limits, expected_lower_limits)
+    assert np.allclose(upper_limits, expected_upper_limits)
+
+
+def test_mimics() -> None:
+    # Native Pinocchio mimics: mimic has no q slot; link3 pose follows revolute via FK.
+    test_scene = Scene("test_scene", urdf=URDF, srdf=SRDF)
+    assert test_scene.getJointNames() == ["continuous_joint", "revolute_joint"]
+    assert test_scene.getJointNamesWithMimics() == [
+        "continuous_joint",
+        "revolute_joint",
+        "mimic_joint",
+    ]
+    q = np.array([1.0, 0.0, 0.5])
+    test_scene.setJointPositions(q)
+    assert np.allclose(test_scene.getCurrentJointPositions(), q)
+    assert np.allclose(
+        test_scene.getCurrentJointPositionsWithMimics(), [1.0, 0.0, 0.5, 0.5]
+    )
+    T0 = test_scene.forwardKinematics(q, "link3")
+    q[2] = 1.0
+    T1 = test_scene.forwardKinematics(q, "link3")
+    assert not np.allclose(T0, T1)
