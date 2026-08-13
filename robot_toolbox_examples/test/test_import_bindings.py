@@ -13,9 +13,9 @@ BINDINGS_MODULES = [
     "robot_toolbox.core",
     "robot_toolbox.example_models",
     "robot_toolbox.filters",
-    "robot_toolbox.optimal_ik",
+    "robot_toolbox.optik",
     "robot_toolbox.rrt",
-    "robot_toolbox.simple_ik",
+    "robot_toolbox.dls_ik",
     "robot_toolbox.toppra",
 ]
 

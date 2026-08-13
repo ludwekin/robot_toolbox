@@ -3,7 +3,7 @@ import enum
 from typing import overload
 
 import robot_toolbox.core._core_ext
-import robot_toolbox.optimal_ik._optimal_ik_ext
+import robot_toolbox.optik._optik_ext
 
 
 class CartesianSpeedMode(enum.Enum):
@@ -87,35 +87,35 @@ class CartesianPlannerOptions:
 
     @property
     def position_cost(self) -> float:
-        """Oink frame task position cost."""
+        """Optik frame task position cost."""
 
     @position_cost.setter
     def position_cost(self, arg: float, /) -> None: ...
 
     @property
     def orientation_cost(self) -> float:
-        """Oink frame task orientation cost."""
+        """Optik frame task orientation cost."""
 
     @orientation_cost.setter
     def orientation_cost(self, arg: float, /) -> None: ...
 
     @property
     def task_gain(self) -> float:
-        """Oink frame task gain."""
+        """Optik frame task gain."""
 
     @task_gain.setter
     def task_gain(self, arg: float, /) -> None: ...
 
     @property
     def lm_damping(self) -> float:
-        """Oink frame task Levenberg-Marquardt damping."""
+        """Optik frame task Levenberg-Marquardt damping."""
 
     @lm_damping.setter
     def lm_damping(self, arg: float, /) -> None: ...
 
     @property
     def regularization(self) -> float:
-        """Tikhonov regularization for the Oink QP."""
+        """Tikhonov regularization for the Optik QP."""
 
     @regularization.setter
     def regularization(self, arg: float, /) -> None: ...
@@ -186,51 +186,51 @@ class CartesianPlannerOptions:
 
 class CartesianPlannerComponents:
     """
-    Caller-supplied OInK solver and IK objectives for the Cartesian path planner.
+    Caller-supplied Optik solver and IK objectives for the Cartesian path planner.
     """
 
     def __init__(self) -> None: ...
 
     @property
-    def oink(self) -> robot_toolbox.optimal_ik._optimal_ik_ext.Oink:
-        """The OInK solver to use."""
+    def optik(self) -> robot_toolbox.optik._optik_ext.Optik:
+        """The Optik solver to use."""
 
-    @oink.setter
-    def oink(self, arg: robot_toolbox.optimal_ik._optimal_ik_ext.Oink, /) -> None: ...
+    @optik.setter
+    def optik(self, arg: robot_toolbox.optik._optik_ext.Optik, /) -> None: ...
 
     @property
-    def tracking_tasks(self) -> list[robot_toolbox.optimal_ik._optimal_ik_ext.FrameTask]:
+    def tracking_tasks(self) -> list[robot_toolbox.optik._optik_ext.FrameTask]:
         """
         FrameTasks that the planner updates each step, one per end-effector (ordered to match the path's tip frames).
         """
 
     @tracking_tasks.setter
-    def tracking_tasks(self, arg: Sequence[robot_toolbox.optimal_ik._optimal_ik_ext.FrameTask], /) -> None: ...
+    def tracking_tasks(self, arg: Sequence[robot_toolbox.optik._optik_ext.FrameTask], /) -> None: ...
 
     @property
-    def extra_tasks(self) -> list[robot_toolbox.optimal_ik._optimal_ik_ext.Task]:
+    def extra_tasks(self) -> list[robot_toolbox.optik._optik_ext.Task]:
         """Additional tasks solved alongside the tracking tasks."""
 
     @extra_tasks.setter
-    def extra_tasks(self, arg: Sequence[robot_toolbox.optimal_ik._optimal_ik_ext.Task], /) -> None: ...
+    def extra_tasks(self, arg: Sequence[robot_toolbox.optik._optik_ext.Task], /) -> None: ...
 
     @property
-    def constraints(self) -> list[robot_toolbox.optimal_ik._optimal_ik_ext.Constraints]:
+    def constraints(self) -> list[robot_toolbox.optik._optik_ext.Constraints]:
         """Constraints applied at every control step."""
 
     @constraints.setter
-    def constraints(self, arg: Sequence[robot_toolbox.optimal_ik._optimal_ik_ext.Constraints], /) -> None: ...
+    def constraints(self, arg: Sequence[robot_toolbox.optik._optik_ext.Constraints], /) -> None: ...
 
     @property
-    def barriers(self) -> list[robot_toolbox.optimal_ik._optimal_ik_ext.Barrier]:
+    def barriers(self) -> list[robot_toolbox.optik._optik_ext.Barrier]:
         """Control barrier functions applied at every control step."""
 
     @barriers.setter
-    def barriers(self, arg: Sequence[robot_toolbox.optimal_ik._optimal_ik_ext.Barrier], /) -> None: ...
+    def barriers(self, arg: Sequence[robot_toolbox.optik._optik_ext.Barrier], /) -> None: ...
 
 class CartesianPathPlanner:
     """
-    Offline Cartesian path planner that traces a CartesianPath in joint space using Oink.
+    Offline Cartesian path planner that traces a CartesianPath in joint space using Optik.
     """
 
     @overload
@@ -239,7 +239,7 @@ class CartesianPathPlanner:
     @overload
     def __init__(self, scene: robot_toolbox.core._core_ext.Scene, options: CartesianPlannerOptions, components: CartesianPlannerComponents) -> None:
         """
-        Constructs a planner that uses a caller-supplied OInK solver and objectives.
+        Constructs a planner that uses a caller-supplied Optik solver and objectives.
         """
 
     def plan(self, path: robot_toolbox.core._core_ext.CartesianPath, q_start: robot_toolbox.core._core_ext.JointConfiguration) -> robot_toolbox.core._core_ext.JointTrajectory:

@@ -150,6 +150,9 @@ class RobotModelConfig:
 # Base directory for all robot models
 ROBOT_TOOLBOX_MODELS_DIR = get_package_models_dir()
 
+# Directory for project-local (non-installed) robot models.
+ASSETS_DIR = Path(__file__).resolve().parents[2] / "assets"
+
 
 def get_model_data():
     """Returns example model data."""
@@ -498,6 +501,147 @@ def get_model_data():
                         "rear_right_wheel_link",
                         "test_box",
                         "test_sphere",
+                    ],
+                ),
+            ],
+        ),
+        "galexea_left": RobotModelConfig(
+            urdf_path=ASSETS_DIR
+            / "galexea_left_arm_description"
+            / "urdf"
+            / "left_arm.urdf",
+            srdf_path=ASSETS_DIR
+            / "galexea_left_arm_description"
+            / "config"
+            / "left_arm.srdf",
+            yaml_config_path=ASSETS_DIR
+            / "galexea_left_arm_description"
+            / "config"
+            / "left_arm_toolbox_config.yaml",
+            default_joint_group="arm",
+            ee_names=["left_gripper_link"],
+            base_link="base_link",
+            starting_joint_config=[
+                0.0,  # left_arm_joint1
+                1.5707963,  # left_arm_joint2
+                -1.5707963,  # left_arm_joint3
+                0.0,  # left_arm_joint4
+                0.0,  # left_arm_joint5
+                0.0,  # left_arm_joint6
+                0.02,  # left_gripper_finger_joint1
+                -0.02,  # left_gripper_finger_joint2
+            ],
+            obstacles=[],
+        ),
+        "r1_pro_left": RobotModelConfig(
+            urdf_path=ASSETS_DIR
+            / "r1pro_robot_description"
+            / "urdf"
+            / "r1_pro_fixed.urdf",
+            srdf_path=ASSETS_DIR
+            / "r1pro_robot_description"
+            / "config"
+            / "r1_pro_with_gripper.srdf",
+            yaml_config_path=ASSETS_DIR
+            / "r1pro_robot_description"
+            / "config"
+            / "r1_pro_with_gripper_toolbox_config.yaml",
+            default_joint_group="left_arm",
+            ee_names=["left_gripper_link"],
+            base_link="left_arm_base_link",
+            starting_joint_config=[
+                # nq=31 (Pinocchio continuous joints use [cos,sin] = 2 DOF each).
+                # Indices 0-9: steer/wheel motors (some continuous, [cos,sin] repr)
+                0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0,
+                # Indices 10-12: extra unknown DOF from SRDF/Scene model
+                0.0, 0.0, 0.0,
+                # Indices 13-19: left arm joints 1-7
+                # Target orientation: RPY [0, -1.57, 0] (approach [-1,0,0], fingers [0,1,0])
+                # joint limits: [-4.45,1.31] [-0.17,3.14] [-2.36,2.36] [-2.09,0.35] [-2.36,2.36] [-1.05,1.05] [-1.57,1.57]
+                -0.469, 0.364, -0.877, -1.319, 0.316, 0.353, 1.126,
+                # Indices 20-21: left gripper fingers
+                0.02, -0.02,
+                # Indices 22-28: right arm joints 1-7
+                0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+                # Indices 29-30: right gripper fingers
+                0.02, -0.02,
+            ],
+            obstacles=[],
+        ),
+        "galexea_right": RobotModelConfig(
+            urdf_path=ASSETS_DIR
+            / "galexea_right_arm_description"
+            / "urdf"
+            / "right_arm.urdf",
+            srdf_path=ASSETS_DIR
+            / "galexea_right_arm_description"
+            / "config"
+            / "right_arm.srdf",
+            yaml_config_path=ASSETS_DIR
+            / "galexea_right_arm_description"
+            / "config"
+            / "right_arm_toolbox_config.yaml",
+            default_joint_group="right_arm",
+            ee_names=["right_gripper_link"],
+            base_link="right_arm_base_link",
+            starting_joint_config=[
+                0.0,  # right_arm_joint1
+                0.7,  # right_arm_joint2
+                -0.5,  # right_arm_joint3
+                0.4,  # right_arm_joint4
+                0.0,  # right_arm_joint5
+                0.0,  # right_arm_joint6
+                0.02,  # right_gripper_finger_joint1
+                -0.02,  # right_gripper_finger_joint2
+            ],
+            obstacles=[],
+        ),
+        "galexea_dual": RobotModelConfig(
+            urdf_path=ASSETS_DIR
+            / "galexea_dual_description"
+            / "urdf"
+            / "galexea_dual.urdf",
+            srdf_path=ASSETS_DIR
+            / "galexea_dual_description"
+            / "config"
+            / "galexea_dual.srdf",
+            yaml_config_path=ASSETS_DIR
+            / "galexea_dual_description"
+            / "config"
+            / "galexea_dual_toolbox_config.yaml",
+            default_joint_group="arm",
+            ee_names=["left_gripper_link", "right_gripper_link"],
+            base_link="base_link",
+            starting_joint_config=[
+                # Left arm (nq=8)
+                0.0,  # left_arm_joint1
+                1.5707963,  # left_arm_joint2
+                -1.5707963,  # left_arm_joint3
+                0.0,  # left_arm_joint4
+                0.0,  # left_arm_joint5
+                0.0,  # left_arm_joint6
+                0.02,  # left_gripper_finger_joint1
+                -0.02,  # left_gripper_finger_joint2
+                # Right arm (nq=8)
+                0.0,  # right_arm_joint1
+                0.7,  # right_arm_joint2
+                -0.5,  # right_arm_joint3
+                0.4,  # right_arm_joint4
+                0.0,  # right_arm_joint5
+                0.0,  # right_arm_joint6
+                0.02,  # right_gripper_finger_joint1
+                -0.02,  # right_gripper_finger_joint2
+            ],
+            obstacles=[
+                ObstacleConfig(
+                    name="table",
+                    geom=coal.Box(0.6, 0.5, 0.01),
+                    parent_frame="universe",
+                    tform=pin.SE3(np.eye(3), np.array([0.0, -0.155, -0.02])).homogeneous,
+                    color=np.array([0.5, 0.35, 0.2, 0.7]),
+                    disabled_collisions=[
+                        "left_arm_base_link",
+                        "right_arm_base_link",
                     ],
                 ),
             ],

@@ -1,14 +1,14 @@
 #include <algorithm>
-#include <robot_toolbox_oink/constraints/position_limit.hpp>
+#include <robot_toolbox_optik/constraints/position_limit.hpp>
 
 #include <robot_toolbox/core/scene_utils.hpp>
-#include <robot_toolbox_oink/optimal_ik.hpp>
+#include <robot_toolbox_optik/optik.hpp>
 
 namespace robot_toolbox {
 
-PositionLimit::PositionLimit(const Oink& oink, double gain)
-    : config_limit_gain(gain), num_variables(oink.num_variables), v_indices(oink.v_indices),
-      delta_q_max(oink.num_variables), delta_q_min(oink.num_variables) {}
+PositionLimit::PositionLimit(const Optik& optik, double gain)
+    : config_limit_gain(gain), num_variables(optik.num_variables), v_indices(optik.v_indices),
+      delta_q_max(optik.num_variables), delta_q_min(optik.num_variables) {}
 
 int PositionLimit::getNumConstraints(const Scene& /*scene*/) const { return num_variables; }
 

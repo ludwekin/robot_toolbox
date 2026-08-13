@@ -2,11 +2,11 @@ find_package(GTest REQUIRED)
 find_package(robot_toolbox_example_models REQUIRED)
 
 # Build tests
-add_executable(test_simple_ik test_simple_ik.cpp)
-set_property(TARGET test_simple_ik PROPERTY CXX_STANDARD 20)
+add_executable(test_dls_ik test_dls_ik.cpp)
+set_property(TARGET test_dls_ik PROPERTY CXX_STANDARD 20)
 target_link_libraries(
-  test_simple_ik
-  robot_toolbox_simple_ik
+  test_dls_ik
+  robot_toolbox_dls_ik
   robot_toolbox::robot_toolbox
   robot_toolbox_example_models::robot_toolbox_example_models
   GTest::gtest_main
@@ -15,8 +15,8 @@ target_link_libraries(
 # If ament_gtest is detected, make the tests visible in ROS 2.
 find_package(ament_cmake_gtest QUIET)
 if ( ament_cmake_gtest_FOUND )
-    ament_add_gtest_test(test_simple_ik)
+    ament_add_gtest_test(test_dls_ik)
 else()
     include(GoogleTest)
-    gtest_add_tests(TARGET test_simple_ik)
+    gtest_add_tests(TARGET test_dls_ik)
 endif()

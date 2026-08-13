@@ -14,7 +14,7 @@
   <build_depend>python3-dev</build_depend>
 
   <depend>robot_toolbox</depend>
-  <depend>robot_toolbox_oink</depend>
+  <depend>robot_toolbox_optik</depend>
   <depend>robot_toolbox_toppra</depend>
 
   <test_depend>ament_cmake_gtest</test_depend>

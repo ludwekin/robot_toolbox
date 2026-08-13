@@ -1,7 +1,7 @@
 Cartesian Planning
 ==================
 
-The ``robot_toolbox_cartesian_planning`` package traces a Cartesian path in joint space using the :ref:`OInK <oink-solver>` optimal IK solver.
+The ``robot_toolbox_cartesian_planning`` package traces a Cartesian path in joint space using the :ref:`Optik <optik-solver>` optimal IK solver.
 
 .. figure:: ../media/cartesian_planning_ur5.gif
    :width: 600px
@@ -12,7 +12,7 @@ Approach
 --------
 
 The planner builds an arc-length SE(3) reference from the waypoints (linear interpolation for position, SLERP for orientation).
-It then runs an offline servo loop using the OInK solver.
+It then runs an offline servo loop using the Optik solver.
 At each control step, the planner advances the reference, solves one differential-IK step, and integrates the result.
 When the robot cannot keep up (e.g., near a singularity or joint velocity limit), the reference feedrate is throttled so that every committed sample stays within tolerance of the geometric path.
 If throttling fails after some number of iterations, the planner returns with a failure state.
@@ -27,7 +27,7 @@ Two speed modes are exposed:
   The feedrate is throttled below that profile wherever the robot would otherwise leave the path tolerance or exceed its joint **velocity** limit.
   If the resulting motion still exceeds the joint **velocity or acceleration** limits (e.g. at a corner or near a singularity), the whole trace is re-timed slower and retried, so the commanded speeds and accelerations act as **maxima**, not fixed values.
   The result is a physically smooth motion rather than a constant-speed crawl.
-- ``TimeOptimal``: resolves the path to a dense joint path with the same Oink tracker, then
+- ``TimeOptimal``: resolves the path to a dense joint path with the same Optik tracker, then
   time-parameterizes it with :doc:`TOPP-RA <trajectory_generation>` over a straight-segment + circular-blend geometry.
   This way, the trajectory respects joint **velocity and acceleration** limits, and is time-optimal (the tool speed varies along the path).
 
@@ -45,19 +45,19 @@ The throttling/tolerance logic uses the worst-case error across all frames, and 
 Customizing the IK problem
 --------------------------
 
-By default the planner builds its own OInK solver.
+By default the planner builds its own Optik solver.
 This solver has one ``FrameTask`` per end-effector plus a nullspace ``ConfigurationTask``.
 It is bounded by ``VelocityLimit`` and ``PositionLimit`` constraints based on the robot joint limits.
 
 For full control over the differential-IK problem, you can instead construct the planner with a ``CartesianPlannerComponents``.
 This lets you supply your own:
 
-- ``oink``: the :ref:`OInK <oink-solver>` solver instance.
+- ``optik``: the :ref:`Optik <optik-solver>` solver instance.
 - ``tracking_tasks``: one ``FrameTask`` per end-effector, ordered to match the path's tip frames.
 - ``extra_tasks``: additional tasks (e.g., a custom nullspace posture task).
 - ``constraints`` and ``barriers``: any constraints/control barrier functions to apply at every step.
 
 The planner reuses these objects across all ``plan()`` calls and never mutates them apart from the tracking-task targets.
 Any seed-dependent setup is the caller's responsibility.
-In this mode, the OInK-related fields of ``CartesianPlannerOptions`` (costs, gains, limits) are ignored.
+In this mode, the Optik-related fields of ``CartesianPlannerOptions`` (costs, gains, limits) are ignored.
 However, the timing/tolerance fields (``dt``, speeds, ``max_*_error``, ``speed_mode``, scales) still apply.

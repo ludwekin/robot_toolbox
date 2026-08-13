@@ -1,11 +1,11 @@
 #include <chrono>
 
 #include <robot_toolbox/core/collision_context.hpp>
-#include <robot_toolbox_simple_ik/simple_ik.hpp>
+#include <robot_toolbox_dls_ik/dls_ik.hpp>
 
 namespace robot_toolbox {
 
-SimpleIk::SimpleIk(const std::shared_ptr<Scene> scene, const SimpleIkOptions& options)
+DlsIk::DlsIk(const std::shared_ptr<Scene> scene, const DlsIkOptions& options)
     : scene_{scene}, options_{options} {
   data_ = pinocchio::Data(scene_->getModel());
 
@@ -30,7 +30,7 @@ SimpleIk::SimpleIk(const std::shared_ptr<Scene> scene, const SimpleIkOptions& op
   vel_ = Eigen::VectorXd::Zero(model.nv);
 };
 
-bool SimpleIk::solveIk(const std::vector<CartesianConfiguration>& goals,
+bool DlsIk::solveIk(const std::vector<CartesianConfiguration>& goals,
                        const JointConfiguration& start, JointConfiguration& solution) {
   const auto start_time = std::chrono::steady_clock::now();
   const std::chrono::duration<double> timeout(options_.max_time);

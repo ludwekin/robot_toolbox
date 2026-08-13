@@ -3,7 +3,7 @@
 #include <Eigen/Dense>
 
 #include <robot_toolbox/core/scene.hpp>
-#include <robot_toolbox_oink/optimal_ik.hpp>
+#include <robot_toolbox_optik/optik.hpp>
 
 namespace robot_toolbox {
 
@@ -45,17 +45,17 @@ struct ConfigurationTask : public Task {
   /// @brief Constructs a ConfigurationTask for tracking a target configuration.
   ///
   /// Pre-allocates storage for the (nv_group × nv_group) Jacobian and nv_group error vector.
-  /// The group's velocity indices are taken from the Oink solver to correctly extract
+  /// The group's velocity indices are taken from the Optik solver to correctly extract
   /// sub-group errors from the full-robot tangent space.
   ///
-  /// @param oink The Oink solver this task will be used with (provides q_indices, v_indices).
-  /// @param target_q The target joint configuration for the group (size oink.q_indices.size()).
+  /// @param optik The Optik solver this task will be used with (provides q_indices, v_indices).
+  /// @param target_q The target joint configuration for the group (size optik.q_indices.size()).
   /// @param joint_weights Per-joint weights for the group joints. Size must equal
-  ///        oink.num_variables. All weights must be non-negative.
+  ///        optik.num_variables. All weights must be non-negative.
   /// @param options Optional task options.
-  /// @throws std::invalid_argument if joint_weights size doesn't match oink.num_variables
+  /// @throws std::invalid_argument if joint_weights size doesn't match optik.num_variables
   ///         or if any joint weight is negative.
-  ConfigurationTask(const Oink& oink, const Eigen::VectorXd& target_q,
+  ConfigurationTask(const Optik& optik, const Eigen::VectorXd& target_q,
                     const Eigen::VectorXd& joint_weights,
                     const ConfigurationTaskOptions& options = {});
 

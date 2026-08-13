@@ -3,4 +3,4 @@
 find_package(robot_toolbox REQUIRED)
 
 
-include("${CMAKE_CURRENT_LIST_DIR}/robot_toolbox_oinkTargets.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/robot_toolbox_optikTargets.cmake")

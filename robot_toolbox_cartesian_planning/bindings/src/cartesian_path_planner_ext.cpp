@@ -10,8 +10,8 @@ NB_MODULE(_cartesian_ext, m) {
 
   // Ensure core types (e.g. Scene, CartesianPath) are registered before referencing them.
   nanobind::module_::import_("robot_toolbox.core");
-  // Ensure Oink types are registered so the custom-components constructor can accept them.
-  nanobind::module_::import_("robot_toolbox.optimal_ik");
+  // Ensure Optik types are registered so the custom-components constructor can accept them.
+  nanobind::module_::import_("robot_toolbox.optik");
 
   init_cartesian_path_planner(m);
 }

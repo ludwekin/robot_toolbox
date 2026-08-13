@@ -2,7 +2,7 @@
 Track mock learned policy action chunks.
 This example demonstrates how a learned policy action chunk can be treated as a
 short-horizon command sequence, interpolated at a smaller control timestep, and
-tracked through the OInK solver to respect position and velocity limits (and an optional
+tracked through the Optik solver to respect position and velocity limits (and an optional
 acceleration limit).
 
 Supported chunk types:
@@ -13,9 +13,9 @@ The main idea is:
   sparse policy-like action chunk
       -> sparse target poses/configurations
       -> dense interpolated targets at control_dt
-      -> Cartesian actions: OInK FrameTasks tracking with PositionLimit + VelocityLimit
+      -> Cartesian actions: Optik FrameTasks tracking with PositionLimit + VelocityLimit
          (+ optional AccelerationLimit)
-      -> joint-space actions: OInK ConfigurationTask tracking with PositionLimit +
+      -> joint-space actions: Optik ConfigurationTask tracking with PositionLimit +
          VelocityLimit (+ optional AccelerationLimit)
       -> visualization
 
@@ -46,13 +46,13 @@ from robot_toolbox.interpolation import (
     interpolateCartesianTrajectory,
     interpolateJointTrajectory,
 )
-from robot_toolbox.optimal_ik import (
+from robot_toolbox.optik import (
     AccelerationLimit,
     ConfigurationTask,
     ConfigurationTaskOptions,
     FrameTask,
     FrameTaskOptions,
-    Oink,
+    Optik,
     PositionLimit,
     VelocityLimit,
 )
@@ -295,10 +295,10 @@ def main(
         action_scale: Scale applied to the mock target chunk to make the motion shorter or longer.
         segment_time: Duration between consecutive sparse action waypoints, in seconds.
         control_freq: Dense interpolation/tracking frequency, in Hz.
-        task_gain: OInK task gain (FrameTask in Cartesian mode, ConfigurationTask in joint mode).
-        lm_damping: OInK task Levenberg-Marquardt damping.
-        regularization: Tikhonov regularization passed to OInK.
-        limit_acceleration: If true (and the model defines acceleration limits), add an OInK
+        task_gain: Optik task gain (FrameTask in Cartesian mode, ConfigurationTask in joint mode).
+        lm_damping: Optik task Levenberg-Marquardt damping.
+        regularization: Tikhonov regularization passed to Optik.
+        limit_acceleration: If true (and the model defines acceleration limits), add an Optik
             AccelerationLimit so the executed motion respects joint acceleration limits. Off by
             default: it bounds how fast velocity can change but does not brake toward the task
             target, so aggressive chunks will overshoot (the arm saturates velocity and cannot
@@ -381,19 +381,19 @@ def main(
         raise ValueError(f"Model '{model}' has no configured end-effectors.")
     print(f"End-effectors: {ee_frame_names}")
 
-    # Both action spaces feed their dense targets through the same OInK solver so the
+    # Both action spaces feed their dense targets through the same Optik solver so the
     # executed motion respects joint position and velocity limits. The solver and these
     # limit constraints are shared; each action space only adds its own tracking tasks.
-    oink = Oink(scene, joint_group)
-    num_variables = len(oink.v_indices)
+    optik = Optik(scene, joint_group)
+    num_variables = len(optik.v_indices)
     print(f"Velocity variables: {num_variables}")
 
     v_max = np.hstack(
         [scene.getJointInfo(name).limits.max_velocity for name in joint_names]
     )
     constraints = [
-        PositionLimit(oink, gain=1.0),
-        VelocityLimit(oink, dt, v_max),
+        PositionLimit(optik, gain=1.0),
+        VelocityLimit(optik, dt, v_max),
     ]
 
     # Acceleration limit (opt-in): bounds the change in velocity between control steps so the
@@ -405,7 +405,7 @@ def main(
         a_max = np.hstack(
             [scene.getJointInfo(name).limits.max_acceleration for name in joint_names]
         )
-        accel_limit = AccelerationLimit(oink, dt, a_max)
+        accel_limit = AccelerationLimit(optik, dt, a_max)
         constraints.append(accel_limit)
         print(f"Acceleration limit enabled (a_max={a_max}).")
 
@@ -418,8 +418,8 @@ def main(
             task_gain=1.0, lm_damping=0.0, priority=2
         )
         config_task = ConfigurationTask(
-            oink,
-            q_start[oink.q_indices],
+            optik,
+            q_start[optik.q_indices],
             joint_weights,
             config_options,
         )
@@ -436,7 +436,7 @@ def main(
             goal = CartesianConfiguration()
             goal.base_frame = model_data.base_link
             goal.tip_frame = ee_frame_name
-            frame_tasks.append(FrameTask(oink, scene, goal, task_options))
+            frame_tasks.append(FrameTask(optik, scene, goal, task_options))
 
         sparse_cartesian_trajectory = make_mock_cartesian_trajectory(
             scene,
@@ -489,7 +489,7 @@ def main(
             scene, dense_targets, ee_frame_names
         )
 
-        # Track the dense joint targets through OInK instead of playing them back
+        # Track the dense joint targets through Optik instead of playing them back
         # directly. A ConfigurationTask follows the interpolated joint target each
         # control step, while the shared PositionLimit + VelocityLimit constraints
         # keep the executed motion within limits.
@@ -498,8 +498,8 @@ def main(
             task_gain=task_gain, lm_damping=lm_damping
         )
         config_task = ConfigurationTask(
-            oink,
-            q_start[oink.q_indices],
+            optik,
+            q_start[optik.q_indices],
             joint_weights,
             config_options,
         )
@@ -537,12 +537,12 @@ def main(
                 accel_limit.setLastVelocity(delta_q / dt)
 
             try:
-                oink.solveIk(scene, tasks, constraints, delta_q, regularization)
+                optik.solveIk(scene, tasks, constraints, delta_q, regularization)
             except RuntimeError as exc:
-                print(f"Warning: OInK failed at dense step {idx}: {exc}")
+                print(f"Warning: Optik failed at dense step {idx}: {exc}")
                 delta_q[:] = 0.0
 
-            delta_q_full[oink.v_indices] = delta_q
+            delta_q_full[optik.v_indices] = delta_q
             q_current = scene.integrate(q_current, delta_q_full)
             scene.setJointPositions(q_current)
             trajectory.append(q_current.copy())
@@ -563,19 +563,19 @@ def main(
             loop_start = time.time()
 
             # Retarget the ConfigurationTask to the current dense joint waypoint.
-            config_task.setTargetConfiguration(dense_targets[idx][oink.q_indices])
+            config_task.setTargetConfiguration(dense_targets[idx][optik.q_indices])
 
             # Center the acceleration bound on the previous step's velocity (delta_q / dt).
             if accel_limit is not None:
                 accel_limit.setLastVelocity(delta_q / dt)
 
             try:
-                oink.solveIk(scene, tasks, constraints, delta_q, regularization)
+                optik.solveIk(scene, tasks, constraints, delta_q, regularization)
             except RuntimeError as exc:
-                print(f"Warning: OInK failed at dense step {idx}: {exc}")
+                print(f"Warning: Optik failed at dense step {idx}: {exc}")
                 delta_q[:] = 0.0
 
-            delta_q_full[oink.v_indices] = delta_q
+            delta_q_full[optik.v_indices] = delta_q
             q_current = scene.integrate(q_current, delta_q_full)
             scene.setJointPositions(q_current)
             trajectory.append(q_current.copy())
@@ -629,9 +629,9 @@ def main(
     print("  orange: sparse policy waypoints shown as small markers only")
     print("  gray:   dense interpolated targets")
     if action_space == "cartesian":
-        print("  colored traces: executed OInK-constrained end-effector trajectories")
+        print("  colored traces: executed Optik-constrained end-effector trajectories")
     else:
-        print("  colored traces: executed OInK-constrained joint-space trajectories")
+        print("  colored traces: executed Optik-constrained joint-space trajectories")
     print("  red spheres: current end-effector positions")
     print("Use the Viser GUI controls to animate, scrub, or reset the trajectory.")
 

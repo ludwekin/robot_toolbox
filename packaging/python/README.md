@@ -35,8 +35,8 @@ import robot_toolbox
 import robot_toolbox.core
 import robot_toolbox.filters
 import robot_toolbox.example_models
-import robot_toolbox.simple_ik
-import robot_toolbox.optimal_ik
+import robot_toolbox.dls_ik
+import robot_toolbox.optik
 import robot_toolbox.rrt
 import robot_toolbox.toppra
 import robot_toolbox.cartesian_planning

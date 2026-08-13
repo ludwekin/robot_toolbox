@@ -11,11 +11,11 @@
 
 #include <robot_toolbox/core/path_utils.hpp>
 #include <robot_toolbox/core/pose_utils.hpp>
-#include <robot_toolbox_oink/constraints/position_limit.hpp>
-#include <robot_toolbox_oink/constraints/velocity_limit.hpp>
-#include <robot_toolbox_oink/optimal_ik.hpp>
-#include <robot_toolbox_oink/tasks/configuration.hpp>
-#include <robot_toolbox_oink/tasks/frame.hpp>
+#include <robot_toolbox_optik/constraints/position_limit.hpp>
+#include <robot_toolbox_optik/constraints/velocity_limit.hpp>
+#include <robot_toolbox_optik/optik.hpp>
+#include <robot_toolbox_optik/tasks/configuration.hpp>
+#include <robot_toolbox_optik/tasks/frame.hpp>
 #include <robot_toolbox_toppra/toppra.hpp>
 
 namespace robot_toolbox {
@@ -151,7 +151,7 @@ double CartesianPathPlanner::FeedrateProfile::sample(double s) const {
 
 CartesianPathPlanner::CartesianPathPlanner(const std::shared_ptr<Scene> scene,
                                            const CartesianPlannerOptions& options)
-    : scene_{scene}, options_{options}, oink_{std::make_shared<Oink>(*scene, options.group_name)},
+    : scene_{scene}, options_{options}, optik_{std::make_shared<Optik>(*scene, options.group_name)},
       toppra_{scene, options.group_name} {
   const auto maybe_joint_group_info = scene_->getJointGroupInfo(options_.group_name);
   if (!maybe_joint_group_info) {
@@ -165,10 +165,10 @@ CartesianPathPlanner::CartesianPathPlanner(const std::shared_ptr<Scene> scene,
 CartesianPathPlanner::CartesianPathPlanner(const std::shared_ptr<Scene> scene,
                                            const CartesianPlannerOptions& options,
                                            const CartesianPlannerComponents& components)
-    : scene_{scene}, options_{options}, oink_{components.oink}, toppra_{scene, options.group_name} {
-  if (!components.oink) {
+    : scene_{scene}, options_{options}, optik_{components.optik}, toppra_{scene, options.group_name} {
+  if (!components.optik) {
     throw std::runtime_error(
-        "Could not initialize Cartesian path planner: components.oink must not be null.");
+        "Could not initialize Cartesian path planner: components.optik must not be null.");
   }
   if (components.tracking_tasks.empty()) {
     throw std::runtime_error("Could not initialize Cartesian path planner: "
@@ -191,7 +191,7 @@ CartesianPathPlanner::CartesianPathPlanner(const std::shared_ptr<Scene> scene,
 
 void CartesianPathPlanner::buildStaticSolverComponents(
     const std::optional<CartesianPlannerComponents>& components) {
-  const int num_variables = oink_->num_variables;
+  const int num_variables = optik_->num_variables;
   const auto maybe_velocity_limits = scene_->getVelocityLimitVectors(options_.group_name);
 
   if (components) {
@@ -207,7 +207,7 @@ void CartesianPathPlanner::buildStaticSolverComponents(
     barriers_ = components->barriers;
 
     // The caller owns limit handling through the constraints they supplied, so the planner relies
-    // entirely on their OInK setup here. The scene's physical velocity limits (unscaled) are used
+    // entirely on their Optik setup here. The scene's physical velocity limits (unscaled) are used
     // only as an optional hard-limit verification net: if unavailable or mismatched, we simply
     // skip the per-step check rather than failing (unlike the default setup below, which must build
     // the VelocityLimit constraint itself and therefore requires the limits).
@@ -237,8 +237,8 @@ void CartesianPathPlanner::buildStaticSolverComponents(
   // Enforce both joint velocity and joint position limits inside the QP:
   //   - VelocityLimit bounds each step to dt * v_max (so |delta_q|/dt <= v_max).
   //   - PositionLimit restricts each step so the integrated configuration stays within limits.
-  constraints_ = {std::make_shared<VelocityLimit>(*oink_, options_.dt, v_max),
-                  std::make_shared<PositionLimit>(*oink_, options_.position_limit_gain)};
+  constraints_ = {std::make_shared<VelocityLimit>(*optik_, options_.dt, v_max),
+                  std::make_shared<PositionLimit>(*optik_, options_.position_limit_gain)};
   verify_v_max_ = std::move(v_max);
   has_velocity_check_ = true;
 }
@@ -317,7 +317,7 @@ CartesianPathPlanner::buildFrameTracks(const CartesianPath& path,
                                        double angular_speed) {
   const size_t num_frames = path.tforms.size();
 
-  // The Oink FrameTask expects its target expressed in the world frame, while the CartesianPath
+  // The Optik FrameTask expects its target expressed in the world frame, while the CartesianPath
   // waypoints are given relative to each frame's base. The base frame is fixed relative to the
   // world for a fixed-base robot, so compute world_T_base once per frame and use it to map each
   // base-relative reference pose into the world frame.
@@ -375,8 +375,8 @@ CartesianPathPlanner::buildFrameTracks(const CartesianPath& path,
   // Default setup: (re)build one priority-1 frame task per end-effector tracking its reference
   // pose, plus a priority-2 configuration task that gently regularizes redundant joints toward
   // the seed using only the nullspace the frame tasks leave free. Reuse the tasks_ buffer.
-  Oink& oink = *oink_;
-  const int num_variables = oink.num_variables;
+  Optik& optik = *optik_;
+  const int num_variables = optik.num_variables;
   tasks_.clear();
   tasks_.reserve(num_frames + 1);
   for (size_t f = 0; f < num_frames; ++f) {
@@ -390,7 +390,7 @@ CartesianPathPlanner::buildFrameTracks(const CartesianPath& path,
     frame_options.task_gain = options_.task_gain;
     frame_options.lm_damping = options_.lm_damping;
     frame_options.priority = 1;
-    tracks.at(f).task = std::make_shared<FrameTask>(oink, *scene_, target, frame_options);
+    tracks.at(f).task = std::make_shared<FrameTask>(optik, *scene_, target, frame_options);
     tasks_.push_back(tracks.at(f).task);
   }
 
@@ -398,9 +398,9 @@ CartesianPathPlanner::buildFrameTracks(const CartesianPath& path,
       Eigen::VectorXd::Constant(num_variables, options_.config_task_weight);
   ConfigurationTaskOptions config_options;
   config_options.priority = 2;
-  const Eigen::VectorXd target_q = q_start_full(oink.q_indices);
+  const Eigen::VectorXd target_q = q_start_full(optik.q_indices);
   tasks_.push_back(
-      std::make_shared<ConfigurationTask>(oink, target_q, joint_weights, config_options));
+      std::make_shared<ConfigurationTask>(optik, target_q, joint_weights, config_options));
   return tracks;
 }
 
@@ -483,9 +483,9 @@ tl::expected<void, std::string>
 CartesianPathPlanner::solveStep(const std::vector<FrameTrack>& tracks, const Eigen::VectorXd& q,
                                 double s, Eigen::VectorXd& q_candidate, Eigen::VectorXd& delta_q,
                                 double& position_error, double& orientation_error) {
-  Oink& oink = *oink_;
+  Optik& optik = *optik_;
 
-  // Refresh the scene state to the committed configuration so the Oink tasks read the correct
+  // Refresh the scene state to the committed configuration so the Optik tasks read the correct
   // current pose, and retarget every tracking task.
   scene_->setJointPositions(q);
   for (const auto& track : tracks) {
@@ -493,12 +493,12 @@ CartesianPathPlanner::solveStep(const std::vector<FrameTrack>& tracks, const Eig
   }
   delta_q.setZero();
   const auto result =
-      oink.solveIk(*scene_, tasks_, constraints_, barriers_, delta_q, options_.regularization);
+      optik.solveIk(*scene_, tasks_, constraints_, barriers_, delta_q, options_.regularization);
   if (!result) {
     return tl::make_unexpected(result.error());
   }
   Eigen::VectorXd delta_q_full = Eigen::VectorXd::Zero(scene_->getModel().nv);
-  delta_q_full(oink.v_indices) = delta_q;
+  delta_q_full(optik.v_indices) = delta_q;
   q_candidate = scene_->integrate(q, delta_q_full);
 
   // Worst-case pose error across all tracked frames drives the tolerance/throttling logic.
@@ -515,7 +515,7 @@ CartesianPathPlanner::solveStep(const std::vector<FrameTrack>& tracks, const Eig
 
 tl::expected<void, std::string>
 CartesianPathPlanner::convergeToStart(const std::vector<FrameTrack>& tracks, Eigen::VectorXd& q) {
-  Eigen::VectorXd delta_q(oink_->num_variables);
+  Eigen::VectorXd delta_q(optik_->num_variables);
   Eigen::VectorXd q_candidate;
   double position_error = 0.0;
   double orientation_error = 0.0;
@@ -523,7 +523,7 @@ CartesianPathPlanner::convergeToStart(const std::vector<FrameTrack>& tracks, Eig
     const auto step =
         solveStep(tracks, q, 0.0, q_candidate, delta_q, position_error, orientation_error);
     if (!step) {
-      return tl::make_unexpected("Oink solve failed while converging to the first waypoint: " +
+      return tl::make_unexpected("Optik solve failed while converging to the first waypoint: " +
                                  step.error());
     }
     q = q_candidate;
@@ -543,14 +543,14 @@ tl::expected<JointTrajectory, std::string>
 CartesianPathPlanner::runServoLoop(const std::vector<FrameTrack>& tracks,
                                    const FeedrateProfile& profile, double total_time,
                                    Eigen::VectorXd& q) {
-  Oink& oink = *oink_;
-  const int num_variables = oink.num_variables;
+  Optik& optik = *optik_;
+  const int num_variables = optik.num_variables;
 
   // Initialize the trace at the converged start. The accelerations are filled by the plan*()
   // caller; here we only produce positions, velocities, and times.
   JointTrajectory trajectory;
   trajectory.joint_names = joint_group_info_.joint_names;
-  trajectory.positions.push_back(q(oink.q_indices).eval());
+  trajectory.positions.push_back(q(optik.q_indices).eval());
   trajectory.velocities.push_back(Eigen::VectorXd::Zero(num_variables));
   trajectory.times.push_back(0.0);
 
@@ -594,7 +594,7 @@ CartesianPathPlanner::runServoLoop(const std::vector<FrameTrack>& tracks,
       const auto step =
           solveStep(tracks, q, s_try, q_candidate, delta_q, position_error, orientation_error);
       if (!step) {
-        return tl::make_unexpected("Oink solve failed at reference time " + std::to_string(s) +
+        return tl::make_unexpected("Optik solve failed at reference time " + std::to_string(s) +
                                    "s: " + step.error());
       }
       if (position_error <= options_.max_position_error &&
@@ -641,7 +641,7 @@ CartesianPathPlanner::runServoLoop(const std::vector<FrameTrack>& tracks,
 
     ++total_steps;
     trajectory.times.push_back(total_steps * options_.dt);
-    trajectory.positions.push_back(q(oink.q_indices).eval());
+    trajectory.positions.push_back(q(optik.q_indices).eval());
     trajectory.velocities.push_back((delta_q / options_.dt).eval());
 
     if (total_steps > hard_cap) {

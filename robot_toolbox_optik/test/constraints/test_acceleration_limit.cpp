@@ -6,8 +6,8 @@
 
 #include <robot_toolbox/core/scene.hpp>
 #include <robot_toolbox_example_models/resources.hpp>
-#include <robot_toolbox_oink/constraints/acceleration_limit.hpp>
-#include <robot_toolbox_oink/optimal_ik.hpp>
+#include <robot_toolbox_optik/constraints/acceleration_limit.hpp>
+#include <robot_toolbox_optik/optik.hpp>
 
 namespace robot_toolbox {
 
@@ -22,7 +22,7 @@ protected:
 
     scene_ = std::make_shared<Scene>("test_scene", urdf_path_, srdf_path_, package_paths_,
                                      yaml_config_path_);
-    oink_ = std::make_shared<Oink>(*scene_);
+    optik_ = std::make_shared<Optik>(*scene_);
 
     const auto& model = scene_->getModel();
     num_variables_ = model.nv;
@@ -37,7 +37,7 @@ protected:
   std::vector<std::filesystem::path> package_paths_;
   std::filesystem::path yaml_config_path_;
   std::shared_ptr<Scene> scene_;
-  std::shared_ptr<Oink> oink_;
+  std::shared_ptr<Optik> optik_;
   int num_variables_;
 };
 
@@ -45,7 +45,7 @@ TEST_F(AccelerationLimitTest, Construction) {
   double dt = 0.01;
   Eigen::VectorXd a_max = Eigen::VectorXd::Ones(num_variables_) * 5.0;
 
-  AccelerationLimit constraint(*oink_, dt, a_max);
+  AccelerationLimit constraint(*optik_, dt, a_max);
 
   EXPECT_EQ(constraint.dt, dt);
   EXPECT_EQ(constraint.a_max.size(), num_variables_);
@@ -55,12 +55,12 @@ TEST_F(AccelerationLimitTest, Construction) {
 }
 
 TEST_F(AccelerationLimitTest, GetNumConstraints) {
-  AccelerationLimit constraint(*oink_, 0.01, Eigen::VectorXd::Ones(num_variables_) * 5.0);
+  AccelerationLimit constraint(*optik_, 0.01, Eigen::VectorXd::Ones(num_variables_) * 5.0);
   EXPECT_EQ(constraint.getNumConstraints(*scene_), num_variables_);
 }
 
 TEST_F(AccelerationLimitTest, ConstraintMatrixIsIdentity) {
-  AccelerationLimit constraint(*oink_, 0.01, Eigen::VectorXd::Ones(num_variables_) * 5.0);
+  AccelerationLimit constraint(*optik_, 0.01, Eigen::VectorXd::Ones(num_variables_) * 5.0);
 
   Eigen::MatrixXd G(num_variables_, num_variables_);
   Eigen::VectorXd lower(num_variables_), upper(num_variables_);
@@ -74,7 +74,7 @@ TEST_F(AccelerationLimitTest, ConstraintMatrixIsIdentity) {
 TEST_F(AccelerationLimitTest, BoundsFromRest) {
   double dt = 0.01;
   Eigen::VectorXd a_max = Eigen::VectorXd::Ones(num_variables_) * 5.0;
-  AccelerationLimit constraint(*oink_, dt, a_max);
+  AccelerationLimit constraint(*optik_, dt, a_max);
 
   Eigen::MatrixXd G(num_variables_, num_variables_);
   Eigen::VectorXd lower(num_variables_), upper(num_variables_);
@@ -91,7 +91,7 @@ TEST_F(AccelerationLimitTest, BoundsFromRest) {
 TEST_F(AccelerationLimitTest, BoundsCenteredOnPreviousDisplacement) {
   double dt = 0.01;
   Eigen::VectorXd a_max = Eigen::VectorXd::Ones(num_variables_) * 5.0;
-  AccelerationLimit constraint(*oink_, dt, a_max);
+  AccelerationLimit constraint(*optik_, dt, a_max);
 
   // Previous velocity of 0.5 rad/s on every joint -> Delta_q_prev = 0.5 * dt.
   Eigen::VectorXd v_prev = Eigen::VectorXd::Constant(num_variables_, 0.5);
@@ -112,7 +112,7 @@ TEST_F(AccelerationLimitTest, BoundsCenteredOnPreviousDisplacement) {
 
 // reset() clears the previous displacement back to the rest case.
 TEST_F(AccelerationLimitTest, ResetClearsPreviousDisplacement) {
-  AccelerationLimit constraint(*oink_, 0.01, Eigen::VectorXd::Ones(num_variables_) * 5.0);
+  AccelerationLimit constraint(*optik_, 0.01, Eigen::VectorXd::Ones(num_variables_) * 5.0);
   constraint.setLastVelocity(Eigen::VectorXd::Constant(num_variables_, 1.0));
   ASSERT_FALSE(constraint.Delta_q_prev.isApprox(Eigen::VectorXd::Zero(num_variables_)));
 
@@ -125,7 +125,7 @@ TEST_F(AccelerationLimitTest, ResetClearsPreviousDisplacement) {
 TEST_F(AccelerationLimitTest, InfiniteLimitIsUnconstrained) {
   Eigen::VectorXd a_max =
       Eigen::VectorXd::Constant(num_variables_, std::numeric_limits<double>::infinity());
-  AccelerationLimit constraint(*oink_, 0.01, a_max);
+  AccelerationLimit constraint(*optik_, 0.01, a_max);
 
   Eigen::MatrixXd G(num_variables_, num_variables_);
   Eigen::VectorXd lower(num_variables_), upper(num_variables_);
@@ -159,7 +159,7 @@ TEST_F(AccelerationLimitTest, BrakingDistanceLimitsApproachToBound) {
 
   double dt = 0.01;
   Eigen::VectorXd a_max = Eigen::VectorXd::Ones(num_variables_) * 5.0;
-  AccelerationLimit constraint(*oink_, dt, a_max);
+  AccelerationLimit constraint(*optik_, dt, a_max);
 
   Eigen::MatrixXd G(num_variables_, num_variables_);
   Eigen::VectorXd lower(num_variables_), upper(num_variables_);
@@ -173,31 +173,31 @@ TEST_F(AccelerationLimitTest, BrakingDistanceLimitsApproachToBound) {
 
 TEST_F(AccelerationLimitTest, InvalidDtThrows) {
   EXPECT_THROW(
-      { AccelerationLimit(*oink_, 0.0, Eigen::VectorXd::Ones(num_variables_)); },
+      { AccelerationLimit(*optik_, 0.0, Eigen::VectorXd::Ones(num_variables_)); },
       std::invalid_argument);
 }
 
 TEST_F(AccelerationLimitTest, MismatchedAMaxSizeThrows) {
   EXPECT_THROW(
-      { AccelerationLimit(*oink_, 0.01, Eigen::VectorXd::Ones(num_variables_ - 1)); },
+      { AccelerationLimit(*optik_, 0.01, Eigen::VectorXd::Ones(num_variables_ - 1)); },
       std::invalid_argument);
 }
 
 TEST_F(AccelerationLimitTest, NegativeAMaxThrows) {
   Eigen::VectorXd a_max = Eigen::VectorXd::Ones(num_variables_);
   a_max(2) = -1.0;
-  EXPECT_THROW({ AccelerationLimit(*oink_, 0.01, a_max); }, std::invalid_argument);
+  EXPECT_THROW({ AccelerationLimit(*optik_, 0.01, a_max); }, std::invalid_argument);
 }
 
 TEST_F(AccelerationLimitTest, MismatchedVPrevSizeThrows) {
-  AccelerationLimit constraint(*oink_, 0.01, Eigen::VectorXd::Ones(num_variables_));
+  AccelerationLimit constraint(*optik_, 0.01, Eigen::VectorXd::Ones(num_variables_));
   EXPECT_THROW(
       { constraint.setLastVelocity(Eigen::VectorXd::Ones(num_variables_ - 1)); },
       std::invalid_argument);
 }
 
 TEST_F(AccelerationLimitTest, MismatchedWorkspaceSize) {
-  AccelerationLimit constraint(*oink_, 0.01, Eigen::VectorXd::Ones(num_variables_));
+  AccelerationLimit constraint(*optik_, 0.01, Eigen::VectorXd::Ones(num_variables_));
 
   Eigen::MatrixXd G(num_variables_ - 1, num_variables_);
   Eigen::VectorXd lower(num_variables_ - 1), upper(num_variables_ - 1);

@@ -1,21 +1,21 @@
-#include <robot_toolbox_oink/tasks/configuration.hpp>
+#include <robot_toolbox_optik/tasks/configuration.hpp>
 
 #include <pinocchio/algorithm/joint-configuration.hpp>
 
 namespace robot_toolbox {
 
-ConfigurationTask::ConfigurationTask(const Oink& oink, const Eigen::VectorXd& target_q,
+ConfigurationTask::ConfigurationTask(const Optik& optik, const Eigen::VectorXd& target_q,
                                      const Eigen::VectorXd& joint_weights,
                                      const ConfigurationTaskOptions& options)
     : Task(options.priority, createWeightMatrix(joint_weights), options.task_gain,
            options.lm_damping),
-      target_q(target_q), joint_weights(joint_weights), q_indices(oink.q_indices),
-      v_indices(oink.v_indices) {
+      target_q(target_q), joint_weights(joint_weights), q_indices(optik.q_indices),
+      v_indices(optik.v_indices) {
   // Validate joint weights size matches group DOF count
-  if (joint_weights.size() != oink.num_variables) {
+  if (joint_weights.size() != optik.num_variables) {
     throw std::invalid_argument(
         "ConfigurationTask: joint_weights size (" + std::to_string(joint_weights.size()) +
-        ") does not match oink.num_variables (" + std::to_string(oink.num_variables) + ")");
+        ") does not match optik.num_variables (" + std::to_string(optik.num_variables) + ")");
   }
   // Validate joint weights are non-negative
   for (int i = 0; i < joint_weights.size(); ++i) {
@@ -27,7 +27,7 @@ ConfigurationTask::ConfigurationTask(const Oink& oink, const Eigen::VectorXd& ta
   }
 
   // Pre-allocate storage: nv_group×nv_group Jacobian, nv_group error, nv_group×nv_group H_dense
-  const int nv = oink.num_variables;
+  const int nv = optik.num_variables;
   initializeStorage(nv, nv);
 }
 

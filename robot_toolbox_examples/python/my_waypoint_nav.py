@@ -22,7 +22,7 @@ from robot_toolbox.example_models import get_package_share_dir
 from robot_toolbox.cartesian_planning import (
     CartesianPathPlanner, CartesianPlannerOptions, CartesianSpeedMode,
 )
-from robot_toolbox.simple_ik import SimpleIk, SimpleIkOptions
+from robot_toolbox.dls_ik import DlsIk, DlsIkOptions
 from robot_toolbox.toppra import (
     PathParameterizerTOPPRA, TOPPRAOptions, SplineFittingMode,
 )
@@ -81,7 +81,7 @@ def main(
     cart_planner = CartesianPathPlanner(scene, cart_options)
 
     # ── 关节空间兜底工具：IK + TOPP-RA ──
-    ik_options = SimpleIkOptions(
+    ik_options = DlsIkOptions(
         group_name=group,
         max_iters=200,
         max_restarts=50,          # 大幅增加，提高成功率
@@ -89,7 +89,7 @@ def main(
         check_collisions=False,
         fast_return=True,
     )
-    ik_solver = SimpleIk(scene, ik_options)
+    ik_solver = DlsIk(scene, ik_options)
     toppra = PathParameterizerTOPPRA(scene, group)
 
     q_home_group = q_full[q_indices].copy()   # home 的组内关节角，用于中转

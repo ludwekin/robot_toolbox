@@ -9,7 +9,7 @@
 namespace robot_toolbox {
 
 /// @brief Options struct for simple IK solver.
-struct SimpleIkOptions {
+struct DlsIkOptions {
   /// @brief The joint group name to be used by the solver.
   std::string group_name = "";
 
@@ -44,12 +44,12 @@ struct SimpleIkOptions {
 };
 
 /// @brief Simple inverse kinematics (IK) solver based on the Jacobian pseudoinverse.
-class SimpleIk {
+class DlsIk {
 public:
   /// @brief Constructor.
   /// @param scene A pointer to the scene to use for solving IK.
   /// @param options A struct containing IK solver options.
-  SimpleIk(const std::shared_ptr<Scene> scene, const SimpleIkOptions& options);
+  DlsIk(const std::shared_ptr<Scene> scene, const DlsIkOptions& options);
 
   /// @brief Solves inverse kinematics (single goal).
   /// @details This just calls the multiple goal version internally.
@@ -75,7 +75,7 @@ private:
   std::shared_ptr<Scene> scene_;
 
   /// @brief The struct containing IK solver options.
-  SimpleIkOptions options_;
+  DlsIkOptions options_;
 
   /// @brief Pinocchio data for the IK solver.
   pinocchio::Data data_;

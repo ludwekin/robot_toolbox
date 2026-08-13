@@ -1,7 +1,7 @@
 #pragma once
 
 #include <Eigen/Dense>
-#include <robot_toolbox_oink/optimal_ik.hpp>
+#include <robot_toolbox_optik/optik.hpp>
 
 namespace robot_toolbox {
 
@@ -12,11 +12,11 @@ namespace robot_toolbox {
 /// where G is an identity matrix, l = -dt*v_max, and u = dt*v_max.
 struct VelocityLimit : public Constraints {
   /// @brief Constructor with dimension validation
-  /// @param oink The Oink solver this constraint will be used with (provides num_variables).
+  /// @param optik The Optik solver this constraint will be used with (provides num_variables).
   /// @param dt Time step for the velocity integration (seconds)
   /// @param v_max Maximum velocity vector for each group joint (rad/s or m/s).
-  ///        Size must equal oink.num_variables.
-  VelocityLimit(const Oink& oink, double dt, const Eigen::VectorXd& v_max);
+  ///        Size must equal optik.num_variables.
+  VelocityLimit(const Optik& optik, double dt, const Eigen::VectorXd& v_max);
 
   /// @brief Get the number of constraint rows (number_variables)
   /// @param scene The scene containing robot state and model

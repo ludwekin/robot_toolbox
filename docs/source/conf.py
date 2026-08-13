@@ -11,9 +11,9 @@ import subprocess
 autoapi_dirs = [
     "../../robot_toolbox/bindings/python",
     "../../robot_toolbox_example_models/bindings/python",
-    "../../robot_toolbox_oink/bindings/python",
+    "../../robot_toolbox_optik/bindings/python",
     "../../robot_toolbox_rrt/bindings/python",
-    "../../robot_toolbox_simple_ik/bindings/python",
+    "../../robot_toolbox_dls_ik/bindings/python",
     "../../robot_toolbox_toppra/bindings/python",
     "../../robot_toolbox_cartesian_planning/bindings/python",
 ]
@@ -90,8 +90,8 @@ for package in [
     "robot_toolbox",
     "robot_toolbox_example_models",
     "robot_toolbox_rrt",
-    "robot_toolbox_simple_ik",
-    "robot_toolbox_oink",
+    "robot_toolbox_dls_ik",
+    "robot_toolbox_optik",
     "robot_toolbox_toppra",
     "robot_toolbox_cartesian_planning",
 ]:

@@ -3,9 +3,9 @@ requires = ["scikit-build-core >=0.10", "nanobind >=1.3.2", "robot-toolbox-core"
 build-backend = "scikit_build_core.build"
 
 [project]
-name = "robot-toolbox-oink"
+name = "robot-toolbox-optik"
 version = "0.5.1"
-description = "OInK - Optimal Inverse Kinematics solver for Robot_Toolbox."
+description = "Optik - Optimal Inverse Kinematics solver for Robot_Toolbox."
 readme = "README.md"
 requires-python = ">=3.10"
 authors = [

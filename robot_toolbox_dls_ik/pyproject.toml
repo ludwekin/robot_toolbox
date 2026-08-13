@@ -3,7 +3,7 @@ requires = ["scikit-build-core >=0.10", "nanobind >=1.3.2", "robot-toolbox-core"
 build-backend = "scikit_build_core.build"
 
 [project]
-name = "robot-toolbox-simple-ik"
+name = "robot-toolbox-dls-ik"
 version = "0.5.1"
 description = "Simple inverse kinematics solver for Robot_Toolbox."
 readme = "README.md"

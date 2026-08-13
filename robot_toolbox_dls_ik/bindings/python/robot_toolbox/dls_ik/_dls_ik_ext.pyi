@@ -4,7 +4,7 @@ from typing import overload
 import robot_toolbox.core._core_ext
 
 
-class SimpleIkOptions:
+class DlsIkOptions:
     """Options struct for simple IK solver."""
 
     def __init__(self, group_name: str = '', max_iters: int = 100, max_time: float = 0.005, max_restarts: int = 2, step_size: float = 0.25, damping: float = 0.001, max_linear_error_norm: float = 0.001, max_angular_error_norm: float = 0.001, check_collisions: bool = True, fast_return: bool = True) -> None: ...
@@ -79,12 +79,12 @@ class SimpleIkOptions:
     @fast_return.setter
     def fast_return(self, arg: bool, /) -> None: ...
 
-class SimpleIk:
+class DlsIk:
     """
     Simple inverse kinematics (IK) solver based on the Jacobian pseudoinverse.
     """
 
-    def __init__(self, scene: robot_toolbox.core._core_ext.Scene, options: SimpleIkOptions) -> None: ...
+    def __init__(self, scene: robot_toolbox.core._core_ext.Scene, options: DlsIkOptions) -> None: ...
 
     @overload
     def solveIk(self, goal: robot_toolbox.core._core_ext.CartesianConfiguration, start: robot_toolbox.core._core_ext.JointConfiguration, solution: robot_toolbox.core._core_ext.JointConfiguration) -> bool:

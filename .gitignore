@@ -15,3 +15,11 @@ wheelhouse/
 
 # Benchmarking results
 pytest_benchmarks.json
+
+# Build logs
+**/log/
+
+# Generated visualization previews (root-level scratch)
+/r1pro_demo.npz
+/r1pro_lawnmower_detailed.png
+/r1pro_lawnmower_summary.png

@@ -8,11 +8,11 @@
 #include <robot_toolbox/core/scene.hpp>
 #include <robot_toolbox_cartesian_planning/cartesian_path_planner.hpp>
 #include <robot_toolbox_example_models/resources.hpp>
-#include <robot_toolbox_oink/constraints/position_limit.hpp>
-#include <robot_toolbox_oink/constraints/velocity_limit.hpp>
-#include <robot_toolbox_oink/optimal_ik.hpp>
-#include <robot_toolbox_oink/tasks/configuration.hpp>
-#include <robot_toolbox_oink/tasks/frame.hpp>
+#include <robot_toolbox_optik/constraints/position_limit.hpp>
+#include <robot_toolbox_optik/constraints/velocity_limit.hpp>
+#include <robot_toolbox_optik/optik.hpp>
+#include <robot_toolbox_optik/tasks/configuration.hpp>
+#include <robot_toolbox_optik/tasks/frame.hpp>
 
 namespace robot_toolbox {
 
@@ -218,8 +218,8 @@ TEST_F(CartesianPlannerTest, CustomComponentsTracesLine) {
   q_start.positions = scene_->getCurrentJointPositions();
   const CartesianPath path = makeLinePath(q_start.positions, 3, 0.025);
 
-  // Build a caller-owned Oink setup mirroring the planner's built-in default.
-  auto oink = std::make_shared<Oink>(*scene_, kGroup);
+  // Build a caller-owned Optik setup mirroring the planner's built-in default.
+  auto optik = std::make_shared<Optik>(*scene_, kGroup);
 
   CartesianConfiguration target;
   target.base_frame = "";  // Target is interpreted in the world frame.
@@ -227,25 +227,25 @@ TEST_F(CartesianPlannerTest, CustomComponentsTracesLine) {
   target.tform = scene_->forwardKinematics(q_start.positions, kTipFrame);
   FrameTaskOptions frame_options;
   frame_options.priority = 1;
-  auto frame_task = std::make_shared<FrameTask>(*oink, *scene_, target, frame_options);
+  auto frame_task = std::make_shared<FrameTask>(*optik, *scene_, target, frame_options);
 
-  const Eigen::VectorXd joint_weights = Eigen::VectorXd::Constant(oink->num_variables, 0.05);
+  const Eigen::VectorXd joint_weights = Eigen::VectorXd::Constant(optik->num_variables, 0.05);
   ConfigurationTaskOptions config_options;
   config_options.priority = 2;
-  const Eigen::VectorXd target_q = q_start.positions(oink->q_indices);
+  const Eigen::VectorXd target_q = q_start.positions(optik->q_indices);
   auto config_task =
-      std::make_shared<ConfigurationTask>(*oink, target_q, joint_weights, config_options);
+      std::make_shared<ConfigurationTask>(*optik, target_q, joint_weights, config_options);
 
   const auto velocity_limits = scene_->getVelocityLimitVectors(kGroup);
   ASSERT_TRUE(velocity_limits.has_value());
   const Eigen::VectorXd v_max = velocity_limits->second.cwiseAbs();
 
   CartesianPlannerComponents components;
-  components.oink = oink;
+  components.optik = optik;
   components.tracking_tasks = {frame_task};
   components.extra_tasks = {config_task};
-  components.constraints = {std::make_shared<VelocityLimit>(*oink, options.dt, v_max),
-                            std::make_shared<PositionLimit>(*oink, 1.0)};
+  components.constraints = {std::make_shared<VelocityLimit>(*optik, options.dt, v_max),
+                            std::make_shared<PositionLimit>(*optik, 1.0)};
 
   CartesianPathPlanner planner(scene_, options, components);
   const auto result = planner.plan(path, q_start);
@@ -263,12 +263,12 @@ TEST_F(CartesianPlannerTest, CustomComponentsConstructorValidatesInputs) {
   CartesianPlannerOptions options;
   options.group_name = kGroup;
 
-  // Null Oink is rejected.
+  // Null Optik is rejected.
   CartesianPlannerComponents components;
   EXPECT_THROW(CartesianPathPlanner(scene_, options, components), std::runtime_error);
 
   // Empty tracking tasks are rejected.
-  components.oink = std::make_shared<Oink>(*scene_, kGroup);
+  components.optik = std::make_shared<Optik>(*scene_, kGroup);
   EXPECT_THROW(CartesianPathPlanner(scene_, options, components), std::runtime_error);
 
   // A null tracking-task entry is rejected.
@@ -283,17 +283,17 @@ TEST_F(CartesianPlannerTest, CustomComponentsRejectsFrameCountMismatch) {
   JointConfiguration q_start;
   q_start.positions = scene_->getCurrentJointPositions();
 
-  auto oink = std::make_shared<Oink>(*scene_, kGroup);
+  auto optik = std::make_shared<Optik>(*scene_, kGroup);
   CartesianConfiguration target;
   target.base_frame = "";
   target.tip_frame = kTipFrame;
   target.tform = scene_->forwardKinematics(q_start.positions, kTipFrame);
   FrameTaskOptions frame_options;
   frame_options.priority = 1;
-  auto frame_task = std::make_shared<FrameTask>(*oink, *scene_, target, frame_options);
+  auto frame_task = std::make_shared<FrameTask>(*optik, *scene_, target, frame_options);
 
   CartesianPlannerComponents components;
-  components.oink = oink;
+  components.optik = optik;
   components.tracking_tasks = {frame_task};  // one tracking task
 
   CartesianPathPlanner planner(scene_, options, components);

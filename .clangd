@@ -11,10 +11,10 @@ If:
   - robot_toolbox_rrt/.*
 ---
 CompileFlags:
-  CompilationDatabase: build/robot_toolbox_simple_ik/
+  CompilationDatabase: build/robot_toolbox_dls_ik/
 If:
   PathMatch:
-  - robot_toolbox_simple_ik/.*
+  - robot_toolbox_dls_ik/.*
 ---
 CompileFlags:
   CompilationDatabase: build/robot_toolbox_examples/
@@ -35,8 +35,8 @@ If:
   - robot_toolbox_toppra/.*
 ---
 CompileFlags:
-  CompilationDatabase: build/robot_toolbox_oink/
+  CompilationDatabase: build/robot_toolbox_optik/
 If:
   PathMatch:
-  - robot_toolbox_oink/.*
+  - robot_toolbox_optik/.*
 ---

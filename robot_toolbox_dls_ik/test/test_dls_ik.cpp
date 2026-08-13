@@ -5,7 +5,7 @@
 #include <robot_toolbox/core/scene.hpp>
 #include <robot_toolbox/core/types.hpp>
 #include <robot_toolbox_example_models/resources.hpp>
-#include <robot_toolbox_simple_ik/simple_ik.hpp>
+#include <robot_toolbox_dls_ik/dls_ik.hpp>
 
 namespace robot_toolbox {
 
@@ -17,7 +17,7 @@ constexpr auto kTipFrame = "tool0";
 // or loaded machine (e.g. a debug CI build), so give it generous headroom.
 constexpr double kMaxSolveTime = 1.0;
 
-class Robot_ToolboxSimpleIkTest : public ::testing::Test {
+class Robot_ToolboxDlsIkTest : public ::testing::Test {
 protected:
   void SetUp() override {
     const auto model_prefix = example_models::get_package_models_dir();
@@ -44,14 +44,14 @@ public:
   std::shared_ptr<Scene> scene;
 };
 
-TEST_F(Robot_ToolboxSimpleIkTest, SolveIk) {
+TEST_F(Robot_ToolboxDlsIkTest, SolveIk) {
   // Happy path: solve for a reachable target.
   scene->setRngSeed(286);
 
-  SimpleIkOptions options;
+  DlsIkOptions options;
   options.group_name = kGroupName;
   options.max_time = kMaxSolveTime;
-  auto ik = std::make_unique<SimpleIk>(scene, options);
+  auto ik = std::make_unique<DlsIk>(scene, options);
 
   const auto goal = reachableGoal();
   JointConfiguration start;
@@ -66,18 +66,18 @@ TEST_F(Robot_ToolboxSimpleIkTest, SolveIk) {
   EXPECT_TRUE(achieved.isApprox(goal.tform, 1e-2));
 }
 
-TEST_F(Robot_ToolboxSimpleIkTest, InvalidGroupName) {
+TEST_F(Robot_ToolboxDlsIkTest, InvalidGroupName) {
   // An unknown joint group must fail to even construct the solver.
-  SimpleIkOptions options;
+  DlsIkOptions options;
   options.group_name = "not_a_group";
-  EXPECT_THROW(SimpleIk(scene, options), std::runtime_error);
+  EXPECT_THROW(DlsIk(scene, options), std::runtime_error);
 }
 
-TEST_F(Robot_ToolboxSimpleIkTest, InvalidTipFrame) {
+TEST_F(Robot_ToolboxDlsIkTest, InvalidTipFrame) {
   // An unknown tip frame must fail when solving.
-  SimpleIkOptions options;
+  DlsIkOptions options;
   options.group_name = kGroupName;
-  auto ik = std::make_unique<SimpleIk>(scene, options);
+  auto ik = std::make_unique<DlsIk>(scene, options);
 
   CartesianConfiguration goal;
   goal.base_frame = kBaseFrame;
@@ -89,7 +89,7 @@ TEST_F(Robot_ToolboxSimpleIkTest, InvalidTipFrame) {
   EXPECT_THROW(ik->solveIk(goal, start, solution), std::runtime_error);
 }
 
-TEST_F(Robot_ToolboxSimpleIkTest, CollisionChecking) {
+TEST_F(Robot_ToolboxDlsIkTest, CollisionChecking) {
   // The same reachable target succeeds when collisions are ignored, but fails
   // once an obstacle makes every candidate configuration collide.
   scene->setRngSeed(286);
@@ -100,12 +100,12 @@ TEST_F(Robot_ToolboxSimpleIkTest, CollisionChecking) {
   JointConfiguration solution;
 
   // Without collision checking, the solver reaches the target.
-  SimpleIkOptions options;
+  DlsIkOptions options;
   options.group_name = kGroupName;
   options.check_collisions = false;
   options.max_restarts = 0;
   options.max_time = kMaxSolveTime;
-  auto ik = std::make_unique<SimpleIk>(scene, options);
+  auto ik = std::make_unique<DlsIk>(scene, options);
   ASSERT_TRUE(ik->solveIk(goal, start, solution));
 
   // Wrap the whole robot in a box so any configuration is in collision.
@@ -115,7 +115,7 @@ TEST_F(Robot_ToolboxSimpleIkTest, CollisionChecking) {
                   .has_value());
 
   options.check_collisions = true;
-  ik = std::make_unique<SimpleIk>(scene, options);
+  ik = std::make_unique<DlsIk>(scene, options);
   EXPECT_FALSE(ik->solveIk(goal, start, solution));
 }
 

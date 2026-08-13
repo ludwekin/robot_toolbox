@@ -91,7 +91,7 @@ class FrameTaskOptions:
 class FrameTask(Task):
     """Task to reach a target pose for a specified frame."""
 
-    def __init__(self, oink: Oink, scene: robot_toolbox.core._core_ext.Scene, target_pose: robot_toolbox.core._core_ext.CartesianConfiguration, options: FrameTaskOptions = ...) -> None: ...
+    def __init__(self, optik: Optik, scene: robot_toolbox.core._core_ext.Scene, target_pose: robot_toolbox.core._core_ext.CartesianConfiguration, options: FrameTaskOptions = ...) -> None: ...
 
     @property
     def frame_name(self) -> str:
@@ -151,7 +151,7 @@ class ConfigurationTaskOptions:
 class ConfigurationTask(Task):
     """Task to reach a target joint configuration."""
 
-    def __init__(self, oink: Oink, target_q: Annotated[NDArray[numpy.float64], dict(shape=(None,), order='C')], joint_weights: Annotated[NDArray[numpy.float64], dict(shape=(None,), order='C')], options: ConfigurationTaskOptions = ...) -> None: ...
+    def __init__(self, optik: Optik, target_q: Annotated[NDArray[numpy.float64], dict(shape=(None,), order='C')], joint_weights: Annotated[NDArray[numpy.float64], dict(shape=(None,), order='C')], options: ConfigurationTaskOptions = ...) -> None: ...
 
     @property
     def target_q(self) -> Annotated[NDArray[numpy.float64], dict(shape=(None,), order='C')]:
@@ -178,7 +178,7 @@ class Constraints:
 class PositionLimit(Constraints):
     """Constraint to enforce joint position limits."""
 
-    def __init__(self, oink: Oink, gain: float = 1.0) -> None: ...
+    def __init__(self, optik: Optik, gain: float = 1.0) -> None: ...
 
     @property
     def config_limit_gain(self) -> float:
@@ -190,7 +190,7 @@ class PositionLimit(Constraints):
 class VelocityLimit(Constraints):
     """Constraint to enforce joint velocity limits."""
 
-    def __init__(self, oink: Oink, dt: float, v_max: Annotated[NDArray[numpy.float64], dict(shape=(None,), order='C')]) -> None: ...
+    def __init__(self, optik: Optik, dt: float, v_max: Annotated[NDArray[numpy.float64], dict(shape=(None,), order='C')]) -> None: ...
 
     @property
     def dt(self) -> float:
@@ -213,7 +213,7 @@ class AccelerationLimit(Constraints):
     Inspired by pink.limits.AccelerationLimit.
     """
 
-    def __init__(self, oink: Oink, dt: float, a_max: Annotated[NDArray[numpy.float64], dict(shape=(None,), order='C')]) -> None:
+    def __init__(self, optik: Optik, dt: float, a_max: Annotated[NDArray[numpy.float64], dict(shape=(None,), order='C')]) -> None:
         """Create an acceleration limit with per-joint maximum accelerations."""
 
     def setLastVelocity(self, v_prev: Annotated[NDArray[numpy.float64], dict(shape=(None,), order='C')]) -> None:
@@ -303,7 +303,7 @@ class PositionBarrier(Barrier):
     Position barrier constraint that keeps a frame within an axis-aligned bounding box.
     """
 
-    def __init__(self, oink: Oink, scene: robot_toolbox.core._core_ext.Scene, frame_name: str, p_min: Annotated[NDArray[numpy.float64], dict(shape=(3), order='C')], p_max: Annotated[NDArray[numpy.float64], dict(shape=(3), order='C')], dt: float, axis_selection: ConstraintAxisSelection = ..., gain: float = 1.0, safe_displacement_gain: float = 1.0, safety_margin: float = 0.0) -> None:
+    def __init__(self, optik: Optik, scene: robot_toolbox.core._core_ext.Scene, frame_name: str, p_min: Annotated[NDArray[numpy.float64], dict(shape=(3), order='C')], p_max: Annotated[NDArray[numpy.float64], dict(shape=(3), order='C')], dt: float, axis_selection: ConstraintAxisSelection = ..., gain: float = 1.0, safe_displacement_gain: float = 1.0, safety_margin: float = 0.0) -> None:
         """Create a position barrier with optional axis selection."""
 
     def get_frame_position(self, scene: robot_toolbox.core._core_ext.Scene) -> Annotated[NDArray[numpy.float64], dict(shape=(3), order='C')]:
@@ -383,7 +383,7 @@ class SelfCollisionBarrier(Barrier):
     least `d_min` apart. Inspired by pink.barriers.SelfCollisionBarrier.
     """
 
-    def __init__(self, oink: Oink, scene: robot_toolbox.core._core_ext.Scene, dt: float, options: SelfCollisionBarrierOptions = ...) -> None:
+    def __init__(self, optik: Optik, scene: robot_toolbox.core._core_ext.Scene, dt: float, options: SelfCollisionBarrierOptions = ...) -> None:
         """Create a self-collision barrier."""
 
     @property
@@ -402,8 +402,8 @@ class SelfCollisionBarrier(Barrier):
         Maximum distance (meters) at which a collision pair is tracked; pairs whose bounding boxes are farther apart than this skip exact narrow-phase distance.
         """
 
-class OinkSettings:
-    """Solver settings for the Oink QP (ProxQP)."""
+class OptikSettings:
+    """Solver settings for the Optik QP (ProxQP)."""
 
     def __init__(self) -> None: ...
 
@@ -457,7 +457,7 @@ class OinkSettings:
     @primal_infeasibility_solving.setter
     def primal_infeasibility_solving(self, arg: bool, /) -> None: ...
 
-class Oink:
+class Optik:
     """Optimal Inverse Kinematics solver."""
 
     @overload
@@ -469,21 +469,21 @@ class Oink:
         """Constructor for the full robot (all joints)."""
 
     @overload
-    def __init__(self, scene: robot_toolbox.core._core_ext.Scene, group_name: str, settings: OinkSettings) -> None:
+    def __init__(self, scene: robot_toolbox.core._core_ext.Scene, group_name: str, settings: OptikSettings) -> None:
         """Constructor for a named joint group with custom solver settings."""
 
     @overload
-    def __init__(self, scene: robot_toolbox.core._core_ext.Scene, settings: OinkSettings) -> None:
+    def __init__(self, scene: robot_toolbox.core._core_ext.Scene, settings: OptikSettings) -> None:
         """Constructor for the full robot with custom solver settings."""
 
     @property
-    def settings(self) -> OinkSettings:
+    def settings(self) -> OptikSettings:
         """
         QP solver settings. Changes take effect the next time the solver is rebuilt (i.e., when the constraint dimensions change).
         """
 
     @settings.setter
-    def settings(self, arg: OinkSettings, /) -> None: ...
+    def settings(self, arg: OptikSettings, /) -> None: ...
 
     @property
     def num_variables(self) -> int:
@@ -521,14 +521,14 @@ class Oink:
 
         Examples:
             # Without barriers:
-            delta_q = np.zeros(oink.num_variables)
-            oink.solveIk(scene, tasks, constraints, [], delta_q)
+            delta_q = np.zeros(optik.num_variables)
+            optik.solveIk(scene, tasks, constraints, [], delta_q)
 
             # With barriers:
-            oink.solveIk(scene, tasks, constraints, barriers, delta_q)
+            optik.solveIk(scene, tasks, constraints, barriers, delta_q)
 
             # With custom regularization:
-            oink.solveIk(scene, tasks, constraints, barriers, delta_q, 1e-6)
+            optik.solveIk(scene, tasks, constraints, barriers, delta_q, 1e-6)
         """
 
     @overload
@@ -542,8 +542,8 @@ class Oink:
             regularization: Tikhonov regularization weight (default: 1e-12).
 
         Example:
-            delta_q = np.zeros(oink.num_variables)
-            oink.solveIk(scene, tasks, delta_q)
+            delta_q = np.zeros(optik.num_variables)
+            optik.solveIk(scene, tasks, delta_q)
         """
 
     @overload
@@ -558,8 +558,8 @@ class Oink:
             regularization: Tikhonov regularization weight (default: 1e-12).
 
         Example:
-            delta_q = np.zeros(oink.num_variables)
-            oink.solveIk(scene, tasks, constraints, delta_q)
+            delta_q = np.zeros(optik.num_variables)
+            optik.solveIk(scene, tasks, constraints, delta_q)
         """
 
     @overload
@@ -574,8 +574,8 @@ class Oink:
             regularization: Tikhonov regularization weight (default: 1e-12).
 
         Example:
-            delta_q = np.zeros(oink.num_variables)
-            oink.solveIk(scene, tasks, barriers, delta_q)
+            delta_q = np.zeros(optik.num_variables)
+            optik.solveIk(scene, tasks, barriers, delta_q)
         """
 
     def enforceBarriers(self, scene: robot_toolbox.core._core_ext.Scene, barriers: Sequence[Barrier], delta_q: Annotated[NDArray[numpy.float64], dict(shape=(None,))], tolerance: float = 0.0) -> None:
@@ -600,7 +600,7 @@ class Oink:
             RuntimeError: If barrier evaluation fails (e.g., frame not found).
 
         Example:
-            delta_q = np.zeros(oink.num_variables)
-            oink.solveIk(scene, tasks, constraints, barriers, delta_q)
-            oink.enforceBarriers(scene, barriers, delta_q)
+            delta_q = np.zeros(optik.num_variables)
+            optik.solveIk(scene, tasks, constraints, barriers, delta_q)
+            optik.enforceBarriers(scene, barriers, delta_q)
         """

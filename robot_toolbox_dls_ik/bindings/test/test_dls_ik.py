@@ -7,7 +7,7 @@ import pytest
 
 from robot_toolbox.core import Box, CartesianConfiguration, JointConfiguration, Scene
 from robot_toolbox.example_models import get_package_models_dir, get_package_share_dir
-from robot_toolbox.simple_ik import SimpleIkOptions, SimpleIk
+from robot_toolbox.dls_ik import DlsIkOptions, DlsIk
 
 GROUP_NAME = "arm"
 BASE_FRAME = "base"
@@ -41,8 +41,8 @@ def test_solve_ik(test_scene: Scene) -> None:
     # Happy path: solve for a reachable target.
     test_scene.setRngSeed(286)
 
-    options = SimpleIkOptions(group_name=GROUP_NAME, max_time=MAX_SOLVE_TIME)
-    ik = SimpleIk(test_scene, options)
+    options = DlsIkOptions(group_name=GROUP_NAME, max_time=MAX_SOLVE_TIME)
+    ik = DlsIk(test_scene, options)
 
     goal = reachable_goal(test_scene)
     start = JointConfiguration()
@@ -59,15 +59,15 @@ def test_solve_ik(test_scene: Scene) -> None:
 
 def test_invalid_group_name(test_scene: Scene) -> None:
     # An unknown joint group must fail to even construct the solver.
-    options = SimpleIkOptions(group_name="not_a_group")
+    options = DlsIkOptions(group_name="not_a_group")
     with pytest.raises(RuntimeError):
-        SimpleIk(test_scene, options)
+        DlsIk(test_scene, options)
 
 
 def test_invalid_tip_frame(test_scene: Scene) -> None:
     # An unknown tip frame must fail when solving.
-    options = SimpleIkOptions(group_name=GROUP_NAME)
-    ik = SimpleIk(test_scene, options)
+    options = DlsIkOptions(group_name=GROUP_NAME)
+    ik = DlsIk(test_scene, options)
 
     goal = CartesianConfiguration(BASE_FRAME, "not_a_frame", np.eye(4))
     start = JointConfiguration()
@@ -89,13 +89,13 @@ def test_collision_checking(test_scene: Scene) -> None:
     solution = JointConfiguration()
 
     # Without collision checking, the solver reaches the target.
-    options = SimpleIkOptions(
+    options = DlsIkOptions(
         group_name=GROUP_NAME,
         check_collisions=False,
         max_restarts=0,
         max_time=MAX_SOLVE_TIME,
     )
-    ik = SimpleIk(test_scene, options)
+    ik = DlsIk(test_scene, options)
     assert ik.solveIk(goal, start, solution)
 
     # Wrap the whole robot in a box so any configuration is in collision.
@@ -109,5 +109,5 @@ def test_collision_checking(test_scene: Scene) -> None:
     )
 
     options.check_collisions = True
-    ik = SimpleIk(test_scene, options)
+    ik = DlsIk(test_scene, options)
     assert not ik.solveIk(goal, start, solution)

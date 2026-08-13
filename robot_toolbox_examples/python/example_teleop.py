@@ -2,7 +2,7 @@
 Keyboard teleoperation example for robot end-effector jogging.
 
 Use keyboard input to move one or more robot end-effectors in Cartesian space,
-tracked through OInK with joint position and velocity limits. A mild
+tracked through Optik with joint position and velocity limits. A mild
 ConfigurationTask regularization prevents unwanted nullspace drift.
 
 Keyboard controls (focus the terminal window first):
@@ -49,12 +49,12 @@ from robot_toolbox.visualization import se3_to_viser_wxyz
 from robot_toolbox.core import CartesianConfiguration, Scene
 from robot_toolbox.example_models import get_package_share_dir
 from robot_toolbox.filters import SE3LowPassFilter
-from robot_toolbox.optimal_ik import (
+from robot_toolbox.optik import (
     ConfigurationTask,
     ConfigurationTaskOptions,
     FrameTask,
     FrameTaskOptions,
-    Oink,
+    Optik,
     PositionLimit,
     VelocityLimit,
 )
@@ -295,9 +295,9 @@ def main(
         reference_filter_tau: Initial time constant for SE(3) target low-pass
             filtering, in seconds. Adjustable at runtime via the Viser GUI.
             Set to 0 to disable filtering.
-        task_gain: OInK FrameTask gain.
-        lm_damping: OInK FrameTask Levenberg-Marquardt damping.
-        regularization: Tikhonov regularization for OInK.
+        task_gain: Optik FrameTask gain.
+        lm_damping: Optik FrameTask Levenberg-Marquardt damping.
+        regularization: Tikhonov regularization for Optik.
         config_task_gain: Per-DoF gain for the mild ConfigurationTask regularization.
             Keep this small (e.g. 1e-4) so it reduces nullspace drift without
             fighting the Cartesian frame tasks.
@@ -376,17 +376,17 @@ def main(
     scene.setJointPositions(q_home)
     viz.display(q_home)
 
-    # Set up OInK solver.
-    oink = Oink(scene, joint_group)
-    num_variables = len(oink.v_indices)
+    # Set up Optik solver.
+    optik = Optik(scene, joint_group)
+    num_variables = len(optik.v_indices)
     dt = 1.0 / control_freq
 
     v_max = np.hstack(
         [scene.getJointInfo(name).limits.max_velocity for name in joint_names]
     )
     constraints = [
-        PositionLimit(oink, gain=1.0),
-        VelocityLimit(oink, dt, v_max),
+        PositionLimit(optik, gain=1.0),
+        VelocityLimit(optik, dt, v_max),
     ]
 
     # One FrameTask per controlled end effector.
@@ -401,14 +401,14 @@ def main(
         goal = CartesianConfiguration()
         goal.base_frame = model_data.base_link
         goal.tip_frame = ee_frame_name
-        frame_tasks.append(FrameTask(oink, scene, goal, frame_task_options))
+        frame_tasks.append(FrameTask(optik, scene, goal, frame_task_options))
 
     # Mild ConfigurationTask regularization to reduce nullspace drift.
     # config_task_gain is kept small (default 1e-4) so it does not compete
     # with the Cartesian frame tasks; it only acts in the null space.
     config_task = ConfigurationTask(
-        oink,
-        q_home[oink.q_indices],
+        optik,
+        q_home[optik.q_indices],
         np.full(num_variables, config_task_gain),
         ConfigurationTaskOptions(
             task_gain=config_task_gain,
@@ -614,7 +614,7 @@ def main(
 
             # Update all frame task targets before solving. Even when only one
             # EE is being commanded, all tasks must receive their current target
-            # so OInK does not try to move uncontrolled EEs back to stale poses.
+            # so Optik does not try to move uncontrolled EEs back to stale poses.
             for frame_task, ee_frame_name in zip(frame_tasks, ee_frame_names):
                 if filter_tau > 0.0:
                     # Recreate the filter if tau changed via the slider, preserving
@@ -633,15 +633,15 @@ def main(
                 else:
                     frame_task.setTargetFrameTransform(target_poses[ee_frame_name])
 
-            # --- Solve OInK and integrate ---
+            # --- Solve Optik and integrate ---
             try:
-                oink.solveIk(scene, tasks, constraints, delta_q, regularization)
+                optik.solveIk(scene, tasks, constraints, delta_q, regularization)
             except RuntimeError as exc:
-                print(f"Warning: OInK failed: {exc}")
+                print(f"Warning: Optik failed: {exc}")
                 delta_q[:] = 0.0
 
             delta_q_full[:] = 0.0
-            delta_q_full[oink.v_indices] = delta_q
+            delta_q_full[optik.v_indices] = delta_q
             q_current = scene.integrate(q_current, delta_q_full)
             scene.setJointPositions(q_current)
             viz.display(q_current)

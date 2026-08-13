@@ -119,17 +119,24 @@ install = { cmd = [
 build_all = { depends-on = [
   { task = "install", args = ["robot_toolbox_example_models"] },
   { task = "install", args = ["robot_toolbox"] },
-  { task = "install", args = ["robot_toolbox_simple_ik"] },
-  { task = "install", args = ["robot_toolbox_oink"] },
+  { task = "install", args = ["robot_toolbox_dls_ik"] },
+  { task = "install", args = ["robot_toolbox_optik"] },
   { task = "install", args = ["robot_toolbox_rrt"] },
   { task = "install", args = ["robot_toolbox_toppra"] },
   { task = "install", args = ["robot_toolbox_cartesian_planning"] },
+  { task = "install_task_constructor" },
   { task = "build", args = ["robot_toolbox_examples"] },
 ] }
 install_all = { depends-on = [
   { task = "build_all" },
   { task = "install", args = ["robot_toolbox_examples"] },
 ] }
+# Pure-Python satellite package: pip-installed (with --no-deps) into the pixi
+# environment as the PEP 420 namespace robot_toolbox.task_constructor. The
+# robot-toolbox-* core packages are already installed via CMake above.
+install_task_constructor = { cmd = [
+  "python", "-m", "pip", "install", "--no-deps", "--no-build-isolation", ".",
+], cwd = "robot_toolbox_task_constructor" }
 
 build_asan = { cmd = [
   "cmake",
@@ -168,12 +175,12 @@ build_tests = { depends-on = [
     "ON",
   ] },
   { task = "install", args = [
-    "robot_toolbox_simple_ik",
+    "robot_toolbox_dls_ik",
     "{{ cxx_flags }}",
     "ON",
   ] },
   { task = "install", args = [
-    "robot_toolbox_oink",
+    "robot_toolbox_optik",
     "{{ cxx_flags }}",
     "ON",
   ] },
@@ -210,8 +217,8 @@ test_py  = { cmd = "python -m pytest --capture=no */bindings/test robot_toolbox_
 test_cpp = { depends-on = [
   { task = "test", args = ["robot_toolbox"] },
   { task = "test", args = ["robot_toolbox_rrt"] },
-  { task = "test", args = ["robot_toolbox_simple_ik"] },
-  { task = "test", args = ["robot_toolbox_oink"] },
+  { task = "test", args = ["robot_toolbox_dls_ik"] },
+  { task = "test", args = ["robot_toolbox_optik"] },
   { task = "test", args = ["robot_toolbox_toppra"] },
   { task = "test", args = ["robot_toolbox_cartesian_planning"] },
 ] }

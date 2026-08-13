@@ -6,10 +6,10 @@
 #include <pinocchio/algorithm/kinematics.hpp>
 #include <robot_toolbox/core/scene.hpp>
 #include <robot_toolbox_example_models/resources.hpp>
-#include <robot_toolbox_oink/constraints/position_limit.hpp>
-#include <robot_toolbox_oink/optimal_ik.hpp>
-#include <robot_toolbox_oink/tasks/configuration.hpp>
-#include <robot_toolbox_oink/tasks/frame.hpp>
+#include <robot_toolbox_optik/constraints/position_limit.hpp>
+#include <robot_toolbox_optik/optik.hpp>
+#include <robot_toolbox_optik/tasks/configuration.hpp>
+#include <robot_toolbox_optik/tasks/frame.hpp>
 
 using namespace robot_toolbox;
 
@@ -21,7 +21,7 @@ int main(int /*argc*/, char* /*argv*/[]) {
   const auto srdf_path = model_prefix / "ur_robot_model" / "ur5_gripper.srdf";
   const std::vector<std::filesystem::path> package_paths = {share_prefix};
 
-  auto scene = Scene("example_optimal_ik_scene", urdf_path, srdf_path, package_paths);
+  auto scene = Scene("example_optik_scene", urdf_path, srdf_path, package_paths);
 
   // Set up target configuration
   const auto& model = scene.getModel();
@@ -44,9 +44,9 @@ int main(int /*argc*/, char* /*argv*/[]) {
   // Update forward kinematics in scene data
   scene.forwardKinematics(q_start, "tool0");
 
-  // Create Oink instance
-  Oink oink(scene, "arm");
-  const auto num_variables = oink.v_indices.size();
+  // Create Optik instance
+  Optik optik(scene, "arm");
+  const auto num_variables = optik.v_indices.size();
 
   // Create a FrameTask (high priority)
   FrameTaskOptions frame_options{
@@ -55,7 +55,7 @@ int main(int /*argc*/, char* /*argv*/[]) {
       .task_gain = 1.0,
       .lm_damping = 0.01,
   };
-  auto frame_task = std::make_shared<FrameTask>(oink, scene, goal, frame_options);
+  auto frame_task = std::make_shared<FrameTask>(optik, scene, goal, frame_options);
 
   // Create a ConfigurationTask to regularize toward start configuration (low priority)
   // Using lower joint_weights (0.1) makes this task less important than the frame task
@@ -64,19 +64,19 @@ int main(int /*argc*/, char* /*argv*/[]) {
       .task_gain = 1.0,
       .lm_damping = 0.0,
   };
-  auto config_task = std::make_shared<ConfigurationTask>(oink, q_start(oink.q_indices),
+  auto config_task = std::make_shared<ConfigurationTask>(optik, q_start(optik.q_indices),
                                                          joint_weights, config_options);
 
   // Add tasks to vector (frame task dominates due to higher weights)
   std::vector<std::shared_ptr<Task>> tasks = {frame_task, config_task};
 
   // Create position limit constraint
-  auto position_limit = std::make_shared<PositionLimit>(oink, 1.0);  // gain = 1.0
+  auto position_limit = std::make_shared<PositionLimit>(optik, 1.0);  // gain = 1.0
   std::vector<std::shared_ptr<Constraints>> constraints = {position_limit};
 
   // Solve IK with constraints
   Eigen::VectorXd delta_q = Eigen::VectorXd::Zero(num_variables);
-  auto result = oink.solveIk(scene, tasks, constraints, {}, delta_q);
+  auto result = optik.solveIk(scene, tasks, constraints, {}, delta_q);
 
   if (!result.has_value()) {
     std::cout << "IK solve failed: " << result.error() << "\n";

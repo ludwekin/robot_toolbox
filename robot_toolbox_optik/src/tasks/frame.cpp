@@ -1,4 +1,4 @@
-#include <robot_toolbox_oink/tasks/frame.hpp>
+#include <robot_toolbox_optik/tasks/frame.hpp>
 
 #include <cmath>
 #include <stdexcept>
@@ -17,7 +17,7 @@ constexpr double kMinNormForSaturation = 1e-9;
 
 namespace robot_toolbox {
 
-FrameTask::FrameTask(const Oink& oink, const Scene& scene,
+FrameTask::FrameTask(const Optik& optik, const Scene& scene,
                      const CartesianConfiguration& target_pose, const FrameTaskOptions& options)
     : Task(options.priority, createWeightMatrix(options.position_cost, options.orientation_cost),
            options.task_gain, options.lm_damping),
@@ -40,7 +40,7 @@ FrameTask::FrameTask(const Oink& oink, const Scene& scene,
     base_frame_id = maybe_base_frame_id.value();
   }
 
-  v_indices = oink.v_indices;
+  v_indices = optik.v_indices;
 
   // Pre-allocate storage: 6 rows (SE(3) task) × group velocity DOFs columns
   initializeStorage(kSpatialDimension, v_indices.size());

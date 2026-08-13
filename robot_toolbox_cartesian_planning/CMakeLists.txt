@@ -16,7 +16,7 @@ endif()
 
 # Find dependencies.
 find_package(robot_toolbox REQUIRED)
-find_package(robot_toolbox_oink REQUIRED)
+find_package(robot_toolbox_optik REQUIRED)
 find_package(robot_toolbox_toppra REQUIRED)
 
 # Ament CMake is not immediately required, but we include it at the top so that
@@ -36,7 +36,7 @@ target_include_directories(robot_toolbox_cartesian_planning PUBLIC
 set_property(TARGET robot_toolbox_cartesian_planning PROPERTY CXX_STANDARD 20)
 target_link_libraries(robot_toolbox_cartesian_planning
     robot_toolbox::robot_toolbox
-    robot_toolbox_oink::robot_toolbox_oink
+    robot_toolbox_optik::robot_toolbox_optik
     robot_toolbox_toppra::robot_toolbox_toppra
 )
 

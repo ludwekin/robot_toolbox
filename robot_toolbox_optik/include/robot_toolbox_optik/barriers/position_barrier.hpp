@@ -3,7 +3,7 @@
 #include <Eigen/Dense>
 #include <string>
 
-#include <robot_toolbox_oink/optimal_ik.hpp>
+#include <robot_toolbox_optik/optik.hpp>
 
 namespace robot_toolbox {
 
@@ -33,7 +33,7 @@ struct ConstraintAxisSelection {
 /// Safe displacement regularization encourages moving toward the center of the safe region.
 struct PositionBarrier : public Barrier {
   /// @brief Constructs a position barrier for box constraint.
-  /// @param oink The Oink solver this barrier will be used with (provides num_variables and
+  /// @param optik The Optik solver this barrier will be used with (provides num_variables and
   ///        v_indices).
   /// @param scene The scene used to resolve the frame ID and allocate storage.
   /// @param frame_name Name of the frame to constrain.
@@ -48,7 +48,7 @@ struct PositionBarrier : public Barrier {
   /// @note The dt parameter significantly affects barrier behavior - ensure it matches
   ///       your actual control/integration timestep.
   /// @throws std::runtime_error if frame_name is not found in the scene.
-  PositionBarrier(const Oink& oink, const Scene& scene, const std::string& frame_name,
+  PositionBarrier(const Optik& optik, const Scene& scene, const std::string& frame_name,
                   const Eigen::Vector3d& p_min, const Eigen::Vector3d& p_max, double dt,
                   const ConstraintAxisSelection& axis_selection = ConstraintAxisSelection(),
                   double gain = 1.0, double safe_displacement_gain = 1.0,

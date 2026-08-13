@@ -3,7 +3,7 @@
 
 #include <pinocchio/algorithm/joint-configuration.hpp>
 #include <proxsuite/proxqp/dense/dense.hpp>
-#include <robot_toolbox_oink/optimal_ik.hpp>
+#include <robot_toolbox_optik/optik.hpp>
 
 namespace {
 // Minimum squared norm threshold to avoid division by zero in barrier regularization
@@ -147,16 +147,16 @@ tl::expected<void, std::string> Task::computeQpObjective(const Scene& scene, Eig
   return {};
 }
 
-Oink::Oink(const Scene& scene, const std::string& group_name, const OinkSettings& custom_settings)
-    : Oink(scene, group_name) {
+Optik::Optik(const Scene& scene, const std::string& group_name, const OptikSettings& custom_settings)
+    : Optik(scene, group_name) {
   settings = custom_settings;
 }
 
-Oink::Oink(const Scene& scene, const std::string& group_name)
+Optik::Optik(const Scene& scene, const std::string& group_name)
     : enforce_barriers_data(scene.getModel()) {
   const auto maybe_group_info = scene.getJointGroupInfo(group_name);
   if (!maybe_group_info) {
-    throw std::runtime_error("Oink: joint group '" + group_name +
+    throw std::runtime_error("Optik: joint group '" + group_name +
                              "' not found: " + maybe_group_info.error());
   }
   q_indices = maybe_group_info->q_indices;
@@ -171,10 +171,10 @@ Oink::Oink(const Scene& scene, const std::string& group_name)
 
 // Defined here (not in the header) because proxsuite::proxqp::dense::QP is only
 // forward-declared in the header.
-Oink::~Oink() = default;
+Optik::~Optik() = default;
 
 tl::expected<void, std::string>
-Oink::solveIk(const Scene& scene, const std::vector<std::shared_ptr<Task>>& tasks,
+Optik::solveIk(const Scene& scene, const std::vector<std::shared_ptr<Task>>& tasks,
               const std::vector<std::shared_ptr<Constraints>>& constraints,
               const std::vector<std::shared_ptr<Barrier>>& barriers,
               Eigen::Ref<Eigen::VectorXd, 0, Eigen::InnerStride<Eigen::Dynamic>> delta_q,
@@ -187,7 +187,7 @@ Oink::solveIk(const Scene& scene, const std::vector<std::shared_ptr<Task>>& task
   }
 
   // Build a flat, priority-sorted view into `tasks` so we can walk levels in one pass.
-  // The buffer is a pre-allocated member of Oink, so steady-state calls hit no heap.
+  // The buffer is a pre-allocated member of Optik, so steady-state calls hit no heap.
   sorted_tasks.clear();
   for (const auto& task : tasks) {
     if (task)
@@ -385,7 +385,7 @@ Oink::solveIk(const Scene& scene, const std::vector<std::shared_ptr<Task>>& task
     case QPSolverOutput::PROXQP_PRIMAL_INFEASIBLE:
       return tl::make_unexpected(
           "QP is primal infeasible (constraints and barriers cannot be satisfied "
-          "simultaneously). Enable OinkSettings::primal_infeasibility_solving to compute the "
+          "simultaneously). Enable OptikSettings::primal_infeasibility_solving to compute the "
           "closest feasible solution instead.");
     case QPSolverOutput::PROXQP_DUAL_INFEASIBLE:
       return tl::make_unexpected("QP is dual infeasible (objective unbounded below)");
@@ -409,7 +409,7 @@ Oink::solveIk(const Scene& scene, const std::vector<std::shared_ptr<Task>>& task
 
 // Overload: tasks only
 tl::expected<void, std::string>
-Oink::solveIk(const Scene& scene, const std::vector<std::shared_ptr<Task>>& tasks,
+Optik::solveIk(const Scene& scene, const std::vector<std::shared_ptr<Task>>& tasks,
               Eigen::Ref<Eigen::VectorXd, 0, Eigen::InnerStride<Eigen::Dynamic>> delta_q,
               double regularization) {
   return solveIk(scene, tasks, {}, {}, delta_q, regularization);
@@ -417,7 +417,7 @@ Oink::solveIk(const Scene& scene, const std::vector<std::shared_ptr<Task>>& task
 
 // Overload: tasks + constraints
 tl::expected<void, std::string>
-Oink::solveIk(const Scene& scene, const std::vector<std::shared_ptr<Task>>& tasks,
+Optik::solveIk(const Scene& scene, const std::vector<std::shared_ptr<Task>>& tasks,
               const std::vector<std::shared_ptr<Constraints>>& constraints,
               Eigen::Ref<Eigen::VectorXd, 0, Eigen::InnerStride<Eigen::Dynamic>> delta_q,
               double regularization) {
@@ -426,7 +426,7 @@ Oink::solveIk(const Scene& scene, const std::vector<std::shared_ptr<Task>>& task
 
 // Overload: tasks + barriers
 tl::expected<void, std::string>
-Oink::solveIk(const Scene& scene, const std::vector<std::shared_ptr<Task>>& tasks,
+Optik::solveIk(const Scene& scene, const std::vector<std::shared_ptr<Task>>& tasks,
               const std::vector<std::shared_ptr<Barrier>>& barriers,
               Eigen::Ref<Eigen::VectorXd, 0, Eigen::InnerStride<Eigen::Dynamic>> delta_q,
               double regularization) {
@@ -434,7 +434,7 @@ Oink::solveIk(const Scene& scene, const std::vector<std::shared_ptr<Task>>& task
 }
 
 tl::expected<void, std::string>
-Oink::enforceBarriers(const Scene& scene, const std::vector<std::shared_ptr<Barrier>>& barriers,
+Optik::enforceBarriers(const Scene& scene, const std::vector<std::shared_ptr<Barrier>>& barriers,
                       Eigen::Ref<Eigen::VectorXd, 0, Eigen::InnerStride<Eigen::Dynamic>> delta_q,
                       double tolerance) {
   if (barriers.empty()) {
@@ -489,7 +489,7 @@ Oink::enforceBarriers(const Scene& scene, const std::vector<std::shared_ptr<Barr
   return {};
 }
 
-tl::expected<void, std::string> Oink::addTaskContribution(const Scene& scene, Task* task) {
+tl::expected<void, std::string> Optik::addTaskContribution(const Scene& scene, Task* task) {
   auto jacobian_result = task->computeJacobian(scene);
   if (!jacobian_result.has_value()) {
     return tl::make_unexpected("Failed to compute Jacobian: " + jacobian_result.error());
@@ -516,7 +516,7 @@ tl::expected<void, std::string> Oink::addTaskContribution(const Scene& scene, Ta
   return {};
 }
 
-void Oink::rebuildNullspaceProjector(double lambda_sq) {
+void Optik::rebuildNullspaceProjector(double lambda_sq) {
   // Damped pseudoinverse using `lambda_sq` (caller passes the QP's Tikhonov regularization).
   // At well-conditioned configurations (sigma >> sqrt(lambda_sq)) this is numerically the
   // standard nullspace projector; near singularities the damping preserves SPD-ness of

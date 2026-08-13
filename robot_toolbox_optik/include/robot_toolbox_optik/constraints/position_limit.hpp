@@ -1,7 +1,7 @@
 #pragma once
 
 #include <Eigen/Dense>
-#include <robot_toolbox_oink/optimal_ik.hpp>
+#include <robot_toolbox_optik/optik.hpp>
 
 namespace robot_toolbox {
 
@@ -12,10 +12,10 @@ namespace robot_toolbox {
 /// bounds are computed based on the distance to limits.
 struct PositionLimit : public Constraints {
   /// @brief Constructor with pre-allocation for optimal performance
-  /// @param oink The Oink solver this constraint will be used with (provides num_variables and
+  /// @param optik The Optik solver this constraint will be used with (provides num_variables and
   ///        v_indices for selecting the correct joint limits from the full model).
   /// @param gain Scaling factor for how aggressively to steer away from limits (0 < gain <= 1)
-  explicit PositionLimit(const Oink& oink, double gain = 1.0);
+  explicit PositionLimit(const Optik& optik, double gain = 1.0);
 
   /// @brief Get the number of constraint rows (number_variables)
   /// @param scene The scene containing robot state and model

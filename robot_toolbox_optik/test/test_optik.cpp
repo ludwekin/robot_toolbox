@@ -5,12 +5,12 @@
 
 #include <robot_toolbox/core/scene.hpp>
 #include <robot_toolbox_example_models/resources.hpp>
-#include <robot_toolbox_oink/barriers/position_barrier.hpp>
-#include <robot_toolbox_oink/constraints/position_limit.hpp>
-#include <robot_toolbox_oink/constraints/velocity_limit.hpp>
-#include <robot_toolbox_oink/optimal_ik.hpp>
-#include <robot_toolbox_oink/tasks/configuration.hpp>
-#include <robot_toolbox_oink/tasks/frame.hpp>
+#include <robot_toolbox_optik/barriers/position_barrier.hpp>
+#include <robot_toolbox_optik/constraints/position_limit.hpp>
+#include <robot_toolbox_optik/constraints/velocity_limit.hpp>
+#include <robot_toolbox_optik/optik.hpp>
+#include <robot_toolbox_optik/tasks/configuration.hpp>
+#include <robot_toolbox_optik/tasks/frame.hpp>
 
 namespace {
 // Tolerance for QP constraint satisfaction. ProxQP solves to eps_abs = 1e-6 by default;
@@ -34,7 +34,7 @@ robot_toolbox::CartesianConfiguration makeCartesianConfig(const std::string& tip
 
 namespace robot_toolbox {
 
-class OinkTest : public ::testing::Test {
+class OptikTest : public ::testing::Test {
 protected:
   void SetUp() override {
     const auto model_prefix = example_models::get_package_models_dir();
@@ -58,17 +58,17 @@ protected:
 };
 
 // Test basic construction and initialization
-TEST_F(OinkTest, Construction) {
+TEST_F(OptikTest, Construction) {
   ASSERT_NO_THROW({
-    Oink oink(*scene_);
-    EXPECT_EQ(oink.num_variables, num_variables_);
-    EXPECT_EQ(oink.last_constraint_rows, -1);  // -1 = uninitialized
+    Optik optik(*scene_);
+    EXPECT_EQ(optik.num_variables, num_variables_);
+    EXPECT_EQ(optik.last_constraint_rows, -1);  // -1 = uninitialized
   });
 }
 
 // Test that solveIk returns an error when delta_q has wrong size (not undefined behavior)
-TEST_F(OinkTest, DeltaQWrongSizeReturnsError) {
-  Oink oink(*scene_);
+TEST_F(OptikTest, DeltaQWrongSizeReturnsError) {
+  Optik optik(*scene_);
 
   // Set initial configuration
   Eigen::VectorXd q = Eigen::VectorXd::Zero(num_variables_);
@@ -77,14 +77,14 @@ TEST_F(OinkTest, DeltaQWrongSizeReturnsError) {
   // Create a simple frame task
   auto target_pose =
       makeCartesianConfig("tool0", Eigen::Vector3d(0.3, 0.2, 0.5), Eigen::Quaterniond::Identity());
-  auto task = std::make_shared<FrameTask>(oink, *scene_, target_pose);
+  auto task = std::make_shared<FrameTask>(optik, *scene_, target_pose);
   std::vector<std::shared_ptr<Task>> tasks = {task};
   std::vector<std::shared_ptr<Constraints>> constraints;
 
   // Test with empty delta_q (size 0)
   {
     Eigen::VectorXd delta_q_empty;
-    auto result = oink.solveIk(*scene_, tasks, constraints, delta_q_empty);
+    auto result = optik.solveIk(*scene_, tasks, constraints, delta_q_empty);
     ASSERT_FALSE(result.has_value()) << "Expected error for empty delta_q";
     EXPECT_TRUE(result.error().find("wrong size") != std::string::npos)
         << "Error message should mention wrong size: " << result.error();
@@ -96,7 +96,7 @@ TEST_F(OinkTest, DeltaQWrongSizeReturnsError) {
   // Test with delta_q too small
   {
     Eigen::VectorXd delta_q_small(num_variables_ - 1);
-    auto result = oink.solveIk(*scene_, tasks, constraints, delta_q_small);
+    auto result = optik.solveIk(*scene_, tasks, constraints, delta_q_small);
     ASSERT_FALSE(result.has_value()) << "Expected error for too-small delta_q";
     EXPECT_TRUE(result.error().find("wrong size") != std::string::npos)
         << "Error message should mention wrong size: " << result.error();
@@ -105,7 +105,7 @@ TEST_F(OinkTest, DeltaQWrongSizeReturnsError) {
   // Test with delta_q too large
   {
     Eigen::VectorXd delta_q_large(num_variables_ + 1);
-    auto result = oink.solveIk(*scene_, tasks, constraints, delta_q_large);
+    auto result = optik.solveIk(*scene_, tasks, constraints, delta_q_large);
     ASSERT_FALSE(result.has_value()) << "Expected error for too-large delta_q";
     EXPECT_TRUE(result.error().find("wrong size") != std::string::npos)
         << "Error message should mention wrong size: " << result.error();
@@ -114,14 +114,14 @@ TEST_F(OinkTest, DeltaQWrongSizeReturnsError) {
   // Verify correct size still works
   {
     Eigen::VectorXd delta_q_correct(num_variables_);
-    auto result = oink.solveIk(*scene_, tasks, constraints, delta_q_correct);
+    auto result = optik.solveIk(*scene_, tasks, constraints, delta_q_correct);
     ASSERT_TRUE(result.has_value()) << "Correct size should work: " << result.error();
   }
 }
 
 // Test solving with no constraints
-TEST_F(OinkTest, SolveWithNoConstraints) {
-  Oink oink(*scene_);
+TEST_F(OptikTest, SolveWithNoConstraints) {
+  Optik optik(*scene_);
 
   // Set initial configuration
   Eigen::VectorXd q = Eigen::VectorXd::Zero(num_variables_);
@@ -131,12 +131,12 @@ TEST_F(OinkTest, SolveWithNoConstraints) {
   auto target_pose =
       makeCartesianConfig("tool0", Eigen::Vector3d(0.3, 0.2, 0.5), Eigen::Quaterniond::Identity());
 
-  auto task = std::make_shared<FrameTask>(oink, *scene_, target_pose);
+  auto task = std::make_shared<FrameTask>(optik, *scene_, target_pose);
   std::vector<std::shared_ptr<Task>> tasks = {task};
   std::vector<std::shared_ptr<Constraints>> constraints;
 
   Eigen::VectorXd delta_q(num_variables_);
-  auto result = oink.solveIk(*scene_, tasks, constraints, delta_q);
+  auto result = optik.solveIk(*scene_, tasks, constraints, delta_q);
 
   ASSERT_TRUE(result.has_value()) << "Solve failed: " << result.error();
   EXPECT_EQ(delta_q.size(), num_variables_);
@@ -146,8 +146,8 @@ TEST_F(OinkTest, SolveWithNoConstraints) {
 }
 
 // Test solving with velocity constraints
-TEST_F(OinkTest, SolveWithVelocityConstraints) {
-  Oink oink(*scene_);
+TEST_F(OptikTest, SolveWithVelocityConstraints) {
+  Optik optik(*scene_);
 
   // Set initial configuration
   Eigen::VectorXd q = Eigen::VectorXd::Zero(num_variables_);
@@ -156,17 +156,17 @@ TEST_F(OinkTest, SolveWithVelocityConstraints) {
   // Create velocity limits
   double dt = 0.01;                                                     // 10ms timestep
   Eigen::VectorXd v_max = Eigen::VectorXd::Ones(num_variables_) * 1.0;  // 1 rad/s max
-  auto vel_constraint = std::make_shared<VelocityLimit>(oink, dt, v_max);
+  auto vel_constraint = std::make_shared<VelocityLimit>(optik, dt, v_max);
 
   // Create a frame task
   auto target_pose =
       makeCartesianConfig("tool0", Eigen::Vector3d(0.3, 0.2, 0.5), Eigen::Quaterniond::Identity());
-  auto task = std::make_shared<FrameTask>(oink, *scene_, target_pose);
+  auto task = std::make_shared<FrameTask>(optik, *scene_, target_pose);
   std::vector<std::shared_ptr<Task>> tasks = {task};
   std::vector<std::shared_ptr<Constraints>> constraints = {vel_constraint};
 
   Eigen::VectorXd delta_q(num_variables_);
-  auto result = oink.solveIk(*scene_, tasks, constraints, delta_q);
+  auto result = optik.solveIk(*scene_, tasks, constraints, delta_q);
 
   ASSERT_TRUE(result.has_value()) << "Solve failed: " << result.error();
   EXPECT_EQ(delta_q.size(), num_variables_);
@@ -179,8 +179,8 @@ TEST_F(OinkTest, SolveWithVelocityConstraints) {
 }
 
 // Test solving with position constraints
-TEST_F(OinkTest, SolveWithPositionConstraints) {
-  Oink oink(*scene_);
+TEST_F(OptikTest, SolveWithPositionConstraints) {
+  Optik optik(*scene_);
 
   // Set initial configuration near joint limits
   const auto& model = scene_->getModel();
@@ -189,17 +189,17 @@ TEST_F(OinkTest, SolveWithPositionConstraints) {
 
   // Create position limit constraint
   double gain = 0.5;
-  auto pos_constraint = std::make_shared<PositionLimit>(oink, gain);
+  auto pos_constraint = std::make_shared<PositionLimit>(optik, gain);
 
   // Create a task that would push toward the limit
   auto target_pose =
       makeCartesianConfig("tool0", Eigen::Vector3d(0.8, 0.0, 0.5), Eigen::Quaterniond::Identity());
-  auto task = std::make_shared<FrameTask>(oink, *scene_, target_pose);
+  auto task = std::make_shared<FrameTask>(optik, *scene_, target_pose);
   std::vector<std::shared_ptr<Task>> tasks = {task};
   std::vector<std::shared_ptr<Constraints>> constraints = {pos_constraint};
 
   Eigen::VectorXd delta_q(num_variables_);
-  auto result = oink.solveIk(*scene_, tasks, constraints, delta_q);
+  auto result = optik.solveIk(*scene_, tasks, constraints, delta_q);
 
   ASSERT_TRUE(result.has_value()) << "Solve failed: " << result.error();
   EXPECT_EQ(delta_q.size(), num_variables_);
@@ -219,8 +219,8 @@ TEST_F(OinkTest, SolveWithPositionConstraints) {
 }
 
 // Test solving with multiple constraints
-TEST_F(OinkTest, SolveWithMultipleConstraints) {
-  Oink oink(*scene_);
+TEST_F(OptikTest, SolveWithMultipleConstraints) {
+  Optik optik(*scene_);
 
   // Set initial configuration
   Eigen::VectorXd q = Eigen::VectorXd::Zero(num_variables_);
@@ -229,18 +229,18 @@ TEST_F(OinkTest, SolveWithMultipleConstraints) {
   // Create both velocity and position constraints
   double dt = 0.01;
   Eigen::VectorXd v_max = Eigen::VectorXd::Ones(num_variables_) * 2.0;
-  auto vel_constraint = std::make_shared<VelocityLimit>(oink, dt, v_max);
-  auto pos_constraint = std::make_shared<PositionLimit>(oink, 0.8);
+  auto vel_constraint = std::make_shared<VelocityLimit>(optik, dt, v_max);
+  auto pos_constraint = std::make_shared<PositionLimit>(optik, 0.8);
 
   // Create a frame task
   auto target_pose =
       makeCartesianConfig("tool0", Eigen::Vector3d(0.4, 0.1, 0.6), Eigen::Quaterniond::Identity());
-  auto task = std::make_shared<FrameTask>(oink, *scene_, target_pose);
+  auto task = std::make_shared<FrameTask>(optik, *scene_, target_pose);
   std::vector<std::shared_ptr<Task>> tasks = {task};
   std::vector<std::shared_ptr<Constraints>> constraints = {vel_constraint, pos_constraint};
 
   Eigen::VectorXd delta_q(num_variables_);
-  auto result = oink.solveIk(*scene_, tasks, constraints, delta_q);
+  auto result = optik.solveIk(*scene_, tasks, constraints, delta_q);
 
   ASSERT_TRUE(result.has_value()) << "Solve failed: " << result.error();
   EXPECT_EQ(delta_q.size(), num_variables_);
@@ -252,8 +252,8 @@ TEST_F(OinkTest, SolveWithMultipleConstraints) {
 }
 
 // Test workspace caching - solve twice to ensure no reallocation on second call
-TEST_F(OinkTest, WorkspaceCaching) {
-  Oink oink(*scene_);
+TEST_F(OptikTest, WorkspaceCaching) {
+  Optik optik(*scene_);
 
   // Set initial configuration
   Eigen::VectorXd q = Eigen::VectorXd::Zero(num_variables_);
@@ -262,52 +262,52 @@ TEST_F(OinkTest, WorkspaceCaching) {
   // Create constraints
   double dt = 0.01;
   Eigen::VectorXd v_max = Eigen::VectorXd::Ones(num_variables_) * 1.0;
-  auto vel_constraint = std::make_shared<VelocityLimit>(oink, dt, v_max);
+  auto vel_constraint = std::make_shared<VelocityLimit>(optik, dt, v_max);
 
   // Create task
   auto target_pose =
       makeCartesianConfig("tool0", Eigen::Vector3d(0.3, 0.2, 0.5), Eigen::Quaterniond::Identity());
-  auto task = std::make_shared<FrameTask>(oink, *scene_, target_pose);
+  auto task = std::make_shared<FrameTask>(optik, *scene_, target_pose);
   std::vector<std::shared_ptr<Task>> tasks = {task};
   std::vector<std::shared_ptr<Constraints>> constraints = {vel_constraint};
 
   // First solve - workspace allocation
   Eigen::VectorXd delta_q1(num_variables_);
-  auto result1 = oink.solveIk(*scene_, tasks, constraints, delta_q1);
+  auto result1 = optik.solveIk(*scene_, tasks, constraints, delta_q1);
   ASSERT_TRUE(result1.has_value()) << "First solve failed: " << result1.error();
 
   // Verify workspace dimensions
-  EXPECT_EQ(oink.constraint_workspace_A.rows(), num_variables_);
-  EXPECT_EQ(oink.constraint_workspace_A.cols(), num_variables_);
-  EXPECT_EQ(oink.constraint_workspace_lower.size(), num_variables_);
-  EXPECT_EQ(oink.constraint_workspace_upper.size(), num_variables_);
-  EXPECT_EQ(oink.last_constraint_rows, num_variables_);
+  EXPECT_EQ(optik.constraint_workspace_A.rows(), num_variables_);
+  EXPECT_EQ(optik.constraint_workspace_A.cols(), num_variables_);
+  EXPECT_EQ(optik.constraint_workspace_lower.size(), num_variables_);
+  EXPECT_EQ(optik.constraint_workspace_upper.size(), num_variables_);
+  EXPECT_EQ(optik.last_constraint_rows, num_variables_);
 
   // Store matrix data pointers to verify no reallocation
-  const double* A_data_ptr = oink.constraint_workspace_A.data();
-  const double* lower_data_ptr = oink.constraint_workspace_lower.data();
-  const double* upper_data_ptr = oink.constraint_workspace_upper.data();
+  const double* A_data_ptr = optik.constraint_workspace_A.data();
+  const double* lower_data_ptr = optik.constraint_workspace_lower.data();
+  const double* upper_data_ptr = optik.constraint_workspace_upper.data();
 
   // Second solve - should reuse workspace (no allocation)
   q = pinocchio::integrate(scene_->getModel(), q, delta_q1);  // Update configuration
   scene_->setJointPositions(q);
 
   Eigen::VectorXd delta_q2(num_variables_);
-  auto result2 = oink.solveIk(*scene_, tasks, constraints, delta_q2);
+  auto result2 = optik.solveIk(*scene_, tasks, constraints, delta_q2);
   ASSERT_TRUE(result2.has_value()) << "Second solve failed: " << result2.error();
 
   // Verify workspace was reused (same pointers)
-  EXPECT_EQ(oink.constraint_workspace_A.data(), A_data_ptr) << "Workspace A was reallocated!";
-  EXPECT_EQ(oink.constraint_workspace_lower.data(), lower_data_ptr)
+  EXPECT_EQ(optik.constraint_workspace_A.data(), A_data_ptr) << "Workspace A was reallocated!";
+  EXPECT_EQ(optik.constraint_workspace_lower.data(), lower_data_ptr)
       << "Workspace lower was reallocated!";
-  EXPECT_EQ(oink.constraint_workspace_upper.data(), upper_data_ptr)
+  EXPECT_EQ(optik.constraint_workspace_upper.data(), upper_data_ptr)
       << "Workspace upper was reallocated!";
-  EXPECT_EQ(oink.last_constraint_rows, num_variables_);
+  EXPECT_EQ(optik.last_constraint_rows, num_variables_);
 }
 
 // Test constraint dimension validation
-TEST_F(OinkTest, ConstraintDimensionValidation) {
-  Oink oink(*scene_);
+TEST_F(OptikTest, ConstraintDimensionValidation) {
+  Optik optik(*scene_);
 
   // Create velocity constraint with WRONG size - should throw at construction
   double dt = 0.01;
@@ -315,13 +315,13 @@ TEST_F(OinkTest, ConstraintDimensionValidation) {
 
   // Constructor should throw std::invalid_argument due to size mismatch
   EXPECT_THROW(
-      { auto vel_constraint = std::make_shared<VelocityLimit>(oink, dt, v_max_wrong); },
+      { auto vel_constraint = std::make_shared<VelocityLimit>(optik, dt, v_max_wrong); },
       std::invalid_argument);
 }
 
 // Test solving with dynamically changing constraint count
-TEST_F(OinkTest, DynamicConstraintCount) {
-  Oink oink(*scene_);
+TEST_F(OptikTest, DynamicConstraintCount) {
+  Optik optik(*scene_);
 
   // Set initial configuration
   Eigen::VectorXd q = Eigen::VectorXd::Zero(num_variables_);
@@ -330,44 +330,44 @@ TEST_F(OinkTest, DynamicConstraintCount) {
   // Create task
   auto target_pose =
       makeCartesianConfig("tool0", Eigen::Vector3d(0.3, 0.2, 0.5), Eigen::Quaterniond::Identity());
-  auto task = std::make_shared<FrameTask>(oink, *scene_, target_pose);
+  auto task = std::make_shared<FrameTask>(optik, *scene_, target_pose);
   std::vector<std::shared_ptr<Task>> tasks = {task};
 
   // First solve with one constraint
   double dt = 0.01;
   Eigen::VectorXd v_max = Eigen::VectorXd::Ones(num_variables_) * 1.0;
-  auto vel_constraint = std::make_shared<VelocityLimit>(oink, dt, v_max);
+  auto vel_constraint = std::make_shared<VelocityLimit>(optik, dt, v_max);
   std::vector<std::shared_ptr<Constraints>> constraints1 = {vel_constraint};
 
   Eigen::VectorXd delta_q1(num_variables_);
-  auto result1 = oink.solveIk(*scene_, tasks, constraints1, delta_q1);
+  auto result1 = optik.solveIk(*scene_, tasks, constraints1, delta_q1);
   ASSERT_TRUE(result1.has_value()) << "First solve failed: " << result1.error();
-  EXPECT_EQ(oink.last_constraint_rows, num_variables_);
+  EXPECT_EQ(optik.last_constraint_rows, num_variables_);
 
   // Second solve with two constraints (workspace should resize)
-  auto pos_constraint = std::make_shared<PositionLimit>(oink, 0.8);
+  auto pos_constraint = std::make_shared<PositionLimit>(optik, 0.8);
   std::vector<std::shared_ptr<Constraints>> constraints2 = {vel_constraint, pos_constraint};
 
   Eigen::VectorXd delta_q2(num_variables_);
-  auto result2 = oink.solveIk(*scene_, tasks, constraints2, delta_q2);
+  auto result2 = optik.solveIk(*scene_, tasks, constraints2, delta_q2);
   ASSERT_TRUE(result2.has_value()) << "Second solve failed: " << result2.error();
-  EXPECT_EQ(oink.last_constraint_rows, 2 * num_variables_);
+  EXPECT_EQ(optik.last_constraint_rows, 2 * num_variables_);
 
   // Verify workspace dimensions grew
-  EXPECT_EQ(oink.constraint_workspace_A.rows(), 2 * num_variables_);
-  EXPECT_EQ(oink.constraint_workspace_lower.size(), 2 * num_variables_);
-  EXPECT_EQ(oink.constraint_workspace_upper.size(), 2 * num_variables_);
+  EXPECT_EQ(optik.constraint_workspace_A.rows(), 2 * num_variables_);
+  EXPECT_EQ(optik.constraint_workspace_lower.size(), 2 * num_variables_);
+  EXPECT_EQ(optik.constraint_workspace_upper.size(), 2 * num_variables_);
 
   // Third solve back to one constraint (workspace should resize down)
   Eigen::VectorXd delta_q3(num_variables_);
-  auto result3 = oink.solveIk(*scene_, tasks, constraints1, delta_q3);
+  auto result3 = optik.solveIk(*scene_, tasks, constraints1, delta_q3);
   ASSERT_TRUE(result3.has_value()) << "Third solve failed: " << result3.error();
-  EXPECT_EQ(oink.last_constraint_rows, num_variables_);
+  EXPECT_EQ(optik.last_constraint_rows, num_variables_);
 }
 
 // Test Eigen::Ref safety - verify constraints cannot resize views
-TEST_F(OinkTest, EigenRefSafety) {
-  Oink oink(*scene_);
+TEST_F(OptikTest, EigenRefSafety) {
+  Optik optik(*scene_);
 
   // Set initial configuration
   Eigen::VectorXd q = Eigen::VectorXd::Zero(num_variables_);
@@ -376,32 +376,32 @@ TEST_F(OinkTest, EigenRefSafety) {
   // Create properly sized constraint
   double dt = 0.01;
   Eigen::VectorXd v_max = Eigen::VectorXd::Ones(num_variables_) * 1.0;
-  auto vel_constraint = std::make_shared<VelocityLimit>(oink, dt, v_max);
+  auto vel_constraint = std::make_shared<VelocityLimit>(optik, dt, v_max);
 
   // Create task
   auto target_pose =
       makeCartesianConfig("tool0", Eigen::Vector3d(0.3, 0.2, 0.5), Eigen::Quaterniond::Identity());
-  auto task = std::make_shared<FrameTask>(oink, *scene_, target_pose);
+  auto task = std::make_shared<FrameTask>(optik, *scene_, target_pose);
   std::vector<std::shared_ptr<Task>> tasks = {task};
   std::vector<std::shared_ptr<Constraints>> constraints = {vel_constraint};
 
   Eigen::VectorXd delta_q(num_variables_);
-  auto result = oink.solveIk(*scene_, tasks, constraints, delta_q);
+  auto result = optik.solveIk(*scene_, tasks, constraints, delta_q);
 
   ASSERT_TRUE(result.has_value()) << "Solve failed: " << result.error();
 
   // After solve, verify workspace dimensions match what we expect
-  EXPECT_EQ(oink.constraint_workspace_A.rows(), num_variables_);
-  EXPECT_EQ(oink.constraint_workspace_A.cols(), num_variables_);
-  EXPECT_EQ(oink.constraint_workspace_lower.rows(), num_variables_);
-  EXPECT_EQ(oink.constraint_workspace_lower.cols(), 1);
-  EXPECT_EQ(oink.constraint_workspace_upper.rows(), num_variables_);
-  EXPECT_EQ(oink.constraint_workspace_upper.cols(), 1);
+  EXPECT_EQ(optik.constraint_workspace_A.rows(), num_variables_);
+  EXPECT_EQ(optik.constraint_workspace_A.cols(), num_variables_);
+  EXPECT_EQ(optik.constraint_workspace_lower.rows(), num_variables_);
+  EXPECT_EQ(optik.constraint_workspace_lower.cols(), 1);
+  EXPECT_EQ(optik.constraint_workspace_upper.rows(), num_variables_);
+  EXPECT_EQ(optik.constraint_workspace_upper.cols(), 1);
 }
 
 // Test solving with ConfigurationTask only
-TEST_F(OinkTest, SolveWithConfigurationTask) {
-  Oink oink(*scene_);
+TEST_F(OptikTest, SolveWithConfigurationTask) {
+  Optik optik(*scene_);
 
   // Set initial configuration
   Eigen::VectorXd q = Eigen::VectorXd::Zero(num_variables_);
@@ -416,12 +416,12 @@ TEST_F(OinkTest, SolveWithConfigurationTask) {
   Eigen::VectorXd joint_weights = Eigen::VectorXd::Ones(num_variables_);
 
   ConfigurationTaskOptions options{.task_gain = 1.0, .lm_damping = 0.01};
-  auto config_task = std::make_shared<ConfigurationTask>(oink, target_q, joint_weights, options);
+  auto config_task = std::make_shared<ConfigurationTask>(optik, target_q, joint_weights, options);
   std::vector<std::shared_ptr<Task>> tasks = {config_task};
   std::vector<std::shared_ptr<Constraints>> constraints;
 
   Eigen::VectorXd delta_q(num_variables_);
-  auto result = oink.solveIk(*scene_, tasks, constraints, delta_q);
+  auto result = optik.solveIk(*scene_, tasks, constraints, delta_q);
 
   ASSERT_TRUE(result.has_value()) << "Solve failed: " << result.error();
   EXPECT_EQ(delta_q.size(), num_variables_);
@@ -432,8 +432,8 @@ TEST_F(OinkTest, SolveWithConfigurationTask) {
 }
 
 // Test solving with combined FrameTask and ConfigurationTask
-TEST_F(OinkTest, SolveWithFrameAndConfigurationTasks) {
-  Oink oink(*scene_);
+TEST_F(OptikTest, SolveWithFrameAndConfigurationTasks) {
+  Optik optik(*scene_);
 
   // Set initial configuration
   Eigen::VectorXd q = Eigen::VectorXd::Zero(num_variables_);
@@ -443,20 +443,20 @@ TEST_F(OinkTest, SolveWithFrameAndConfigurationTasks) {
   auto target_pose =
       makeCartesianConfig("tool0", Eigen::Vector3d(0.3, 0.2, 0.5), Eigen::Quaterniond::Identity());
   FrameTaskOptions frame_options{.lm_damping = 0.01};
-  auto frame_task = std::make_shared<FrameTask>(oink, *scene_, target_pose, frame_options);
+  auto frame_task = std::make_shared<FrameTask>(optik, *scene_, target_pose, frame_options);
 
   // Create a configuration task with lower weight (regularization)
   Eigen::VectorXd target_q = q;  // Keep current configuration
   Eigen::VectorXd joint_weights = Eigen::VectorXd::Ones(num_variables_);
   ConfigurationTaskOptions config_options{.lm_damping = 0.0};
   auto config_task =
-      std::make_shared<ConfigurationTask>(oink, target_q, joint_weights, config_options);
+      std::make_shared<ConfigurationTask>(optik, target_q, joint_weights, config_options);
 
   std::vector<std::shared_ptr<Task>> tasks = {frame_task, config_task};
   std::vector<std::shared_ptr<Constraints>> constraints;
 
   Eigen::VectorXd delta_q(num_variables_);
-  auto result = oink.solveIk(*scene_, tasks, constraints, delta_q);
+  auto result = optik.solveIk(*scene_, tasks, constraints, delta_q);
 
   ASSERT_TRUE(result.has_value()) << "Solve failed: " << result.error();
   EXPECT_EQ(delta_q.size(), num_variables_);
@@ -466,8 +466,8 @@ TEST_F(OinkTest, SolveWithFrameAndConfigurationTasks) {
 }
 
 // Test ConfigurationTask with selective joint weights
-TEST_F(OinkTest, SolveWithSelectiveJointWeights) {
-  Oink oink(*scene_);
+TEST_F(OptikTest, SolveWithSelectiveJointWeights) {
+  Optik optik(*scene_);
 
   // Set initial configuration
   Eigen::VectorXd q = Eigen::VectorXd::Zero(num_variables_);
@@ -482,12 +482,12 @@ TEST_F(OinkTest, SolveWithSelectiveJointWeights) {
   joint_weights(1) = 1.0;
 
   ConfigurationTaskOptions options{.lm_damping = 0.01};
-  auto config_task = std::make_shared<ConfigurationTask>(oink, target_q, joint_weights, options);
+  auto config_task = std::make_shared<ConfigurationTask>(optik, target_q, joint_weights, options);
   std::vector<std::shared_ptr<Task>> tasks = {config_task};
   std::vector<std::shared_ptr<Constraints>> constraints;
 
   Eigen::VectorXd delta_q(num_variables_);
-  auto result = oink.solveIk(*scene_, tasks, constraints, delta_q);
+  auto result = optik.solveIk(*scene_, tasks, constraints, delta_q);
 
   ASSERT_TRUE(result.has_value()) << "Solve failed: " << result.error();
 
@@ -506,12 +506,12 @@ TEST_F(OinkTest, SolveWithSelectiveJointWeights) {
 }
 
 // Test IK convergence with UR5 robot and position limits.
-TEST_F(OinkTest, ConvergenceWithUR5CanonicalPoseAndPositionLimit) {
+TEST_F(OptikTest, ConvergenceWithUR5CanonicalPoseAndPositionLimit) {
   // This test uses the scene_ from the fixture which is already set up with UR5
 
   const int ur5_nv = scene_->getModel().nv;
   const int ur5_nq = scene_->getModel().nq;
-  Oink oink(*scene_);
+  Optik optik(*scene_);
 
   // Start from zero configuration
   Eigen::VectorXd q_canonical = Eigen::VectorXd::Zero(ur5_nq);
@@ -541,10 +541,10 @@ TEST_F(OinkTest, ConvergenceWithUR5CanonicalPoseAndPositionLimit) {
       .task_gain = 1.0,
       .lm_damping = 0.01,
   };
-  auto frame_task = std::make_shared<FrameTask>(oink, *scene_, target_pose, frame_options);
+  auto frame_task = std::make_shared<FrameTask>(optik, *scene_, target_pose, frame_options);
 
   // Create position limit constraint
-  auto position_limit = std::make_shared<PositionLimit>(oink, 1.0);
+  auto position_limit = std::make_shared<PositionLimit>(optik, 1.0);
 
   std::vector<std::shared_ptr<Task>> tasks = {frame_task};
   std::vector<std::shared_ptr<Constraints>> constraints = {position_limit};
@@ -559,7 +559,7 @@ TEST_F(OinkTest, ConvergenceWithUR5CanonicalPoseAndPositionLimit) {
     scene_->forwardKinematics(q_current, "tool0");
 
     Eigen::VectorXd delta_q(ur5_nv);
-    auto result = oink.solveIk(*scene_, tasks, constraints, delta_q);
+    auto result = optik.solveIk(*scene_, tasks, constraints, delta_q);
     ASSERT_TRUE(result.has_value()) << "Iteration " << iter << " failed: " << result.error();
 
     // Update configuration using Pinocchio integration for proper Lie group handling
@@ -580,13 +580,13 @@ TEST_F(OinkTest, ConvergenceWithUR5CanonicalPoseAndPositionLimit) {
 }
 
 // Test that FrameTask allocates correct dimensions at construction
-TEST_F(OinkTest, FrameTaskStorageAllocation) {
+TEST_F(OptikTest, FrameTaskStorageAllocation) {
   auto target_pose =
       makeCartesianConfig("tool0", Eigen::Vector3d(0.3, 0.2, 0.5), Eigen::Quaterniond::Identity());
 
   // Create FrameTask with known num_variables
-  Oink oink(*scene_);
-  FrameTask task(oink, *scene_, target_pose);
+  Optik optik(*scene_);
+  FrameTask task(optik, *scene_, target_pose);
 
   // Verify pre-allocated storage dimensions
   EXPECT_EQ(task.jacobian_container.rows(), 6) << "FrameTask Jacobian should have 6 rows (SE(3))";
@@ -596,13 +596,13 @@ TEST_F(OinkTest, FrameTaskStorageAllocation) {
 }
 
 // Test that ConfigurationTask allocates correct dimensions at construction
-TEST_F(OinkTest, ConfigurationTaskStorageAllocation) {
-  Oink oink(*scene_);
+TEST_F(OptikTest, ConfigurationTaskStorageAllocation) {
+  Optik optik(*scene_);
   Eigen::VectorXd target_q = Eigen::VectorXd::Zero(num_variables_);
   Eigen::VectorXd joint_weights = Eigen::VectorXd::Ones(num_variables_);
 
   // Create ConfigurationTask
-  ConfigurationTask task(oink, target_q, joint_weights);
+  ConfigurationTask task(optik, target_q, joint_weights);
 
   // Verify pre-allocated storage dimensions
   EXPECT_EQ(task.jacobian_container.rows(), num_variables_)
@@ -614,8 +614,8 @@ TEST_F(OinkTest, ConfigurationTaskStorageAllocation) {
 }
 
 // Test that task storage is reused across multiple solves (no reallocation)
-TEST_F(OinkTest, TaskStorageReuse) {
-  Oink oink(*scene_);
+TEST_F(OptikTest, TaskStorageReuse) {
+  Optik optik(*scene_);
 
   // Set initial configuration
   Eigen::VectorXd q = Eigen::VectorXd::Zero(num_variables_);
@@ -624,7 +624,7 @@ TEST_F(OinkTest, TaskStorageReuse) {
   // Create task
   auto target_pose =
       makeCartesianConfig("tool0", Eigen::Vector3d(0.3, 0.2, 0.5), Eigen::Quaterniond::Identity());
-  auto task = std::make_shared<FrameTask>(oink, *scene_, target_pose);
+  auto task = std::make_shared<FrameTask>(optik, *scene_, target_pose);
   std::vector<std::shared_ptr<Task>> tasks = {task};
   std::vector<std::shared_ptr<Constraints>> constraints;
 
@@ -634,7 +634,7 @@ TEST_F(OinkTest, TaskStorageReuse) {
 
   // First solve
   Eigen::VectorXd delta_q1(num_variables_);
-  auto result1 = oink.solveIk(*scene_, tasks, constraints, delta_q1);
+  auto result1 = optik.solveIk(*scene_, tasks, constraints, delta_q1);
   ASSERT_TRUE(result1.has_value()) << "First solve failed: " << result1.error();
 
   // Verify storage wasn't reallocated
@@ -648,7 +648,7 @@ TEST_F(OinkTest, TaskStorageReuse) {
   scene_->setJointPositions(q);
 
   Eigen::VectorXd delta_q2(num_variables_);
-  auto result2 = oink.solveIk(*scene_, tasks, constraints, delta_q2);
+  auto result2 = optik.solveIk(*scene_, tasks, constraints, delta_q2);
   ASSERT_TRUE(result2.has_value()) << "Second solve failed: " << result2.error();
 
   // Verify storage still wasn't reallocated
@@ -667,7 +667,7 @@ struct RobotModelConfig {
   std::string end_effector_frame;
 };
 
-class MultiRobotOinkTest : public ::testing::TestWithParam<RobotModelConfig> {
+class MultiRobotOptikTest : public ::testing::TestWithParam<RobotModelConfig> {
 protected:
   void SetUp() override {
     const auto& config = GetParam();
@@ -698,8 +698,8 @@ protected:
 };
 
 // Test each robot model with velocity + position + frame task
-TEST_P(MultiRobotOinkTest, SolveWithMultipleConstraintsAndTasks) {
-  Oink oink(*scene_);
+TEST_P(MultiRobotOptikTest, SolveWithMultipleConstraintsAndTasks) {
+  Optik optik(*scene_);
 
   // Set initial configuration (use nq for configuration, nv for constraints)
   Eigen::VectorXd q = Eigen::VectorXd::Zero(num_config_);
@@ -708,19 +708,19 @@ TEST_P(MultiRobotOinkTest, SolveWithMultipleConstraintsAndTasks) {
   // Create velocity and position constraints
   double dt = 0.01;
   Eigen::VectorXd v_max = Eigen::VectorXd::Ones(num_variables_) * 1.5;
-  auto vel_constraint = std::make_shared<VelocityLimit>(oink, dt, v_max);
-  auto pos_constraint = std::make_shared<PositionLimit>(oink, 0.7);
+  auto vel_constraint = std::make_shared<VelocityLimit>(optik, dt, v_max);
+  auto pos_constraint = std::make_shared<PositionLimit>(optik, 0.7);
 
   // Create a frame task
   auto target_pose = makeCartesianConfig(end_effector_frame_, Eigen::Vector3d(0.35, 0.15, 0.55),
                                          Eigen::Quaterniond::Identity());
 
-  auto task = std::make_shared<FrameTask>(oink, *scene_, target_pose);
+  auto task = std::make_shared<FrameTask>(optik, *scene_, target_pose);
   std::vector<std::shared_ptr<Task>> tasks = {task};
   std::vector<std::shared_ptr<Constraints>> constraints = {vel_constraint, pos_constraint};
 
   Eigen::VectorXd delta_q(num_variables_);
-  auto result = oink.solveIk(*scene_, tasks, constraints, delta_q);
+  auto result = optik.solveIk(*scene_, tasks, constraints, delta_q);
 
   ASSERT_TRUE(result.has_value()) << "Solve failed for " << GetParam().name << ": "
                                   << result.error();
@@ -757,7 +757,7 @@ TEST_P(MultiRobotOinkTest, SolveWithMultipleConstraintsAndTasks) {
 // Define robot model configurations
 // Note: FR3 model is excluded as it requires xacro processing which is not yet supported
 INSTANTIATE_TEST_SUITE_P(
-    AllRobotModels, MultiRobotOinkTest,
+    AllRobotModels, MultiRobotOptikTest,
     ::testing::Values(
         RobotModelConfig{"UR5", "ur_robot_model/ur5_gripper.urdf",
                          "ur_robot_model/ur5_gripper.srdf", "ur_robot_model/ur5_config.yaml",
@@ -771,8 +771,8 @@ INSTANTIATE_TEST_SUITE_P(
 
 // Test that FrameTask makes progress toward target over multiple iterations
 // This test verifies the IK solver consistently moves toward the target.
-TEST_F(OinkTest, FrameTaskConvergesToTarget) {
-  Oink oink(*scene_);
+TEST_F(OptikTest, FrameTaskConvergesToTarget) {
+  Optik optik(*scene_);
 
   // Set initial configuration
   Eigen::VectorXd q = Eigen::VectorXd::Zero(num_variables_);
@@ -789,7 +789,7 @@ TEST_F(OinkTest, FrameTaskConvergesToTarget) {
 
   // Use higher damping for stable convergence
   FrameTaskOptions options{.lm_damping = 1.0};
-  auto task = std::make_shared<FrameTask>(oink, *scene_, target_pose, options);
+  auto task = std::make_shared<FrameTask>(optik, *scene_, target_pose, options);
   std::vector<std::shared_ptr<Task>> tasks = {task};
   std::vector<std::shared_ptr<Constraints>> constraints;
 
@@ -804,7 +804,7 @@ TEST_F(OinkTest, FrameTaskConvergesToTarget) {
     scene_->setJointPositions(q_current);
 
     Eigen::VectorXd delta_q(num_variables_);
-    auto result = oink.solveIk(*scene_, tasks, constraints, delta_q);
+    auto result = optik.solveIk(*scene_, tasks, constraints, delta_q);
     ASSERT_TRUE(result.has_value()) << "Iteration " << iter << " failed: " << result.error();
 
     // Update configuration using Pinocchio integration for proper Lie group handling
@@ -833,8 +833,8 @@ TEST_F(OinkTest, FrameTaskConvergesToTarget) {
 }
 
 // Test that ConfigurationTask converges to target configuration
-TEST_F(OinkTest, ConfigurationTaskConvergesToTarget) {
-  Oink oink(*scene_);
+TEST_F(OptikTest, ConfigurationTaskConvergesToTarget) {
+  Optik optik(*scene_);
 
   // Set initial configuration to zero
   Eigen::VectorXd q_initial = Eigen::VectorXd::Zero(num_variables_);
@@ -849,7 +849,7 @@ TEST_F(OinkTest, ConfigurationTaskConvergesToTarget) {
   Eigen::VectorXd joint_weights = Eigen::VectorXd::Ones(num_variables_);
 
   ConfigurationTaskOptions options{.task_gain = 1.0, .lm_damping = 0.01};
-  auto task = std::make_shared<ConfigurationTask>(oink, target_q, joint_weights, options);
+  auto task = std::make_shared<ConfigurationTask>(optik, target_q, joint_weights, options);
   std::vector<std::shared_ptr<Task>> tasks = {task};
   std::vector<std::shared_ptr<Constraints>> constraints;
 
@@ -862,7 +862,7 @@ TEST_F(OinkTest, ConfigurationTaskConvergesToTarget) {
     scene_->setJointPositions(q_current);
 
     Eigen::VectorXd delta_q(num_variables_);
-    auto result = oink.solveIk(*scene_, tasks, constraints, delta_q);
+    auto result = optik.solveIk(*scene_, tasks, constraints, delta_q);
     ASSERT_TRUE(result.has_value()) << "Iteration " << iter << " failed: " << result.error();
 
     // Update configuration using Pinocchio integration for proper Lie group handling
@@ -884,8 +884,8 @@ TEST_F(OinkTest, ConfigurationTaskConvergesToTarget) {
 
 // Test that single IK step moves toward target (not away)
 // This is a regression test for the sign bug where error direction was inverted.
-TEST_F(OinkTest, SingleStepMovesTowardTarget) {
-  Oink oink(*scene_);
+TEST_F(OptikTest, SingleStepMovesTowardTarget) {
+  Optik optik(*scene_);
 
   // Set initial configuration
   Eigen::VectorXd q = Eigen::VectorXd::Zero(num_variables_);
@@ -901,13 +901,13 @@ TEST_F(OinkTest, SingleStepMovesTowardTarget) {
       makeCartesianConfig("tool0", target_pos, Eigen::Quaterniond(initial_pose.block<3, 3>(0, 0)));
 
   FrameTaskOptions options{.lm_damping = 0.1};
-  auto task = std::make_shared<FrameTask>(oink, *scene_, target_config, options);
+  auto task = std::make_shared<FrameTask>(optik, *scene_, target_config, options);
   std::vector<std::shared_ptr<Task>> tasks = {task};
   std::vector<std::shared_ptr<Constraints>> constraints;
 
   // Single IK solve
   Eigen::VectorXd delta_q(num_variables_);
-  auto result = oink.solveIk(*scene_, tasks, constraints, delta_q);
+  auto result = optik.solveIk(*scene_, tasks, constraints, delta_q);
   ASSERT_TRUE(result.has_value()) << "Solve failed: " << result.error();
 
   // Apply delta_q
@@ -926,8 +926,8 @@ TEST_F(OinkTest, SingleStepMovesTowardTarget) {
 }
 
 // Test that higher regularization reduces solution magnitude (more regularization)
-TEST_F(OinkTest, HigherRegularizationReducesSolutionMagnitude) {
-  Oink oink(*scene_);
+TEST_F(OptikTest, HigherRegularizationReducesSolutionMagnitude) {
+  Optik optik(*scene_);
 
   // Set initial configuration
   Eigen::VectorXd q = Eigen::VectorXd::Zero(num_variables_);
@@ -936,18 +936,18 @@ TEST_F(OinkTest, HigherRegularizationReducesSolutionMagnitude) {
   // Create a frame task with a distant target to ensure significant motion is requested
   auto target_pose =
       makeCartesianConfig("tool0", Eigen::Vector3d(0.5, 0.3, 0.7), Eigen::Quaterniond::Identity());
-  auto task = std::make_shared<FrameTask>(oink, *scene_, target_pose);
+  auto task = std::make_shared<FrameTask>(optik, *scene_, target_pose);
   std::vector<std::shared_ptr<Task>> tasks = {task};
   std::vector<std::shared_ptr<Constraints>> constraints;
 
   // Solve with low regularization
   Eigen::VectorXd delta_q_low_regularization(num_variables_);
-  auto result_low = oink.solveIk(*scene_, tasks, constraints, delta_q_low_regularization, 1e-12);
+  auto result_low = optik.solveIk(*scene_, tasks, constraints, delta_q_low_regularization, 1e-12);
   ASSERT_TRUE(result_low.has_value()) << "Low regularization solve failed: " << result_low.error();
 
   // Solve with high regularization
   Eigen::VectorXd delta_q_high_regularization(num_variables_);
-  auto result_high = oink.solveIk(*scene_, tasks, constraints, delta_q_high_regularization, 1.0);
+  auto result_high = optik.solveIk(*scene_, tasks, constraints, delta_q_high_regularization, 1.0);
   ASSERT_TRUE(result_high.has_value())
       << "High regularization solve failed: " << result_high.error();
 
@@ -963,7 +963,7 @@ TEST_F(OinkTest, HigherRegularizationReducesSolutionMagnitude) {
 // better frame tracking than running both at the same priority, where they compete head-to-head
 // in the cost function. The ConfigurationTask targets the starting configuration, so it actively
 // resists the joint motion required by the FrameTask.
-TEST_F(OinkTest, PriorityStackingImprovesFrameTracking) {
+TEST_F(OptikTest, PriorityStackingImprovesFrameTracking) {
   // Pick a non-singular UR5 ready pose. q=0 is a wrist singularity, which destabilizes the
   // nullspace projector and obscures the comparison.
   Eigen::VectorXd q_start = Eigen::VectorXd::Zero(num_variables_);
@@ -972,7 +972,7 @@ TEST_F(OinkTest, PriorityStackingImprovesFrameTracking) {
   // Runs `kIters` IK steps with the FrameTask at priority 1 and the ConfigurationTask at the
   // given `config_priority`. Returns the final end-effector position error in meters.
   auto run = [&](int config_priority) -> double {
-    Oink oink(*scene_);
+    Optik optik(*scene_);
     Eigen::VectorXd q_current = q_start;
     scene_->setJointPositions(q_current);
 
@@ -989,7 +989,7 @@ TEST_F(OinkTest, PriorityStackingImprovesFrameTracking) {
         .lm_damping = 0.01,
         .priority = 1,
     };
-    auto frame_task = std::make_shared<FrameTask>(oink, *scene_, target, frame_options);
+    auto frame_task = std::make_shared<FrameTask>(optik, *scene_, target, frame_options);
 
     // ConfigurationTask wants to hold the robot at q_start — directly fights the FrameTask,
     // which needs nonzero joint motion to track the offset target.
@@ -1000,7 +1000,7 @@ TEST_F(OinkTest, PriorityStackingImprovesFrameTracking) {
         .lm_damping = 0.0,
         .priority = config_priority,
     };
-    auto cfg_task = std::make_shared<ConfigurationTask>(oink, target_q, weights, cfg_options);
+    auto cfg_task = std::make_shared<ConfigurationTask>(optik, target_q, weights, cfg_options);
 
     std::vector<std::shared_ptr<Task>> tasks = {frame_task, cfg_task};
     std::vector<std::shared_ptr<Constraints>> constraints;
@@ -1010,7 +1010,7 @@ TEST_F(OinkTest, PriorityStackingImprovesFrameTracking) {
       scene_->setJointPositions(q_current);
       scene_->forwardKinematics(q_current, "tool0");
       Eigen::VectorXd delta_q(num_variables_);
-      auto r = oink.solveIk(*scene_, tasks, constraints, delta_q);
+      auto r = optik.solveIk(*scene_, tasks, constraints, delta_q);
       if (!r.has_value())
         return std::numeric_limits<double>::infinity();
       q_current = pinocchio::integrate(scene_->getModel(), q_current, delta_q);
@@ -1042,13 +1042,13 @@ TEST_F(OinkTest, PriorityStackingImprovesFrameTracking) {
 // limit forbids any motion: the resulting QP has no feasible point. With the default
 // settings (primal_infeasibility_solving = true), ProxQP solves the closest feasible
 // problem instead of failing, so solveIk() must still return a usable displacement.
-TEST_F(OinkTest, InfeasibleQpSolvesClosestFeasibleProblem) {
+TEST_F(OptikTest, InfeasibleQpSolvesClosestFeasibleProblem) {
   // Non-singular UR5 ready pose.
   Eigen::VectorXd q = Eigen::VectorXd::Zero(num_variables_);
   q.head(6) << 0.0, -1.5708, 1.5708, -1.5708, -1.5708, 0.0;
   scene_->setJointPositions(q);
 
-  Oink oink(*scene_);
+  Optik optik(*scene_);
 
   const Eigen::Matrix4d tool_pose = scene_->forwardKinematics(q, "tool0");
   const Eigen::Vector3d p = tool_pose.block<3, 1>(0, 3);
@@ -1058,22 +1058,22 @@ TEST_F(OinkTest, InfeasibleQpSolvesClosestFeasibleProblem) {
   const double dt = 0.1;
   const Eigen::Vector3d p_min(p.x() - 10.0, p.y() - 10.0, p.z() + 0.2);
   const Eigen::Vector3d p_max = p + Eigen::Vector3d(10.0, 10.0, 10.0);
-  auto barrier = std::make_shared<PositionBarrier>(oink, *scene_, "tool0", p_min, p_max, dt);
+  auto barrier = std::make_shared<PositionBarrier>(optik, *scene_, "tool0", p_min, p_max, dt);
   std::vector<std::shared_ptr<Barrier>> barriers = {barrier};
 
   // Velocity limit so tight that the demanded escape motion is impossible.
   const Eigen::VectorXd v_max = Eigen::VectorXd::Constant(num_variables_, 1e-6);
-  auto velocity_limit = std::make_shared<VelocityLimit>(oink, dt, v_max);
+  auto velocity_limit = std::make_shared<VelocityLimit>(optik, dt, v_max);
   std::vector<std::shared_ptr<Constraints>> constraints = {velocity_limit};
 
   // Task pulling the tool toward its current pose (any task works; the conflict is between
   // the barrier and the velocity limit).
   auto target = makeCartesianConfig("tool0", p, Eigen::Quaterniond(tool_pose.block<3, 3>(0, 0)));
-  auto task = std::make_shared<FrameTask>(oink, *scene_, target);
+  auto task = std::make_shared<FrameTask>(optik, *scene_, target);
   std::vector<std::shared_ptr<Task>> tasks = {task};
 
   Eigen::VectorXd delta_q(num_variables_);
-  auto result = oink.solveIk(*scene_, tasks, constraints, barriers, delta_q);
+  auto result = optik.solveIk(*scene_, tasks, constraints, barriers, delta_q);
   ASSERT_TRUE(result.has_value())
       << "solveIk() must not fail on an infeasible QP when primal_infeasibility_solving is "
          "enabled: "
@@ -1083,14 +1083,14 @@ TEST_F(OinkTest, InfeasibleQpSolvesClosestFeasibleProblem) {
 
 // The same infeasible QP with primal_infeasibility_solving disabled must surface an error
 // instead of silently returning a meaningless solution.
-TEST_F(OinkTest, InfeasibleQpReportsErrorWhenInfeasibilitySolvingDisabled) {
+TEST_F(OptikTest, InfeasibleQpReportsErrorWhenInfeasibilitySolvingDisabled) {
   Eigen::VectorXd q = Eigen::VectorXd::Zero(num_variables_);
   q.head(6) << 0.0, -1.5708, 1.5708, -1.5708, -1.5708, 0.0;
   scene_->setJointPositions(q);
 
-  OinkSettings settings;
+  OptikSettings settings;
   settings.primal_infeasibility_solving = false;
-  Oink oink(*scene_, settings);
+  Optik optik(*scene_, settings);
 
   const Eigen::Matrix4d tool_pose = scene_->forwardKinematics(q, "tool0");
   const Eigen::Vector3d p = tool_pose.block<3, 1>(0, 3);
@@ -1098,19 +1098,19 @@ TEST_F(OinkTest, InfeasibleQpReportsErrorWhenInfeasibilitySolvingDisabled) {
   const double dt = 0.1;
   const Eigen::Vector3d p_min(p.x() - 10.0, p.y() - 10.0, p.z() + 0.2);
   const Eigen::Vector3d p_max = p + Eigen::Vector3d(10.0, 10.0, 10.0);
-  auto barrier = std::make_shared<PositionBarrier>(oink, *scene_, "tool0", p_min, p_max, dt);
+  auto barrier = std::make_shared<PositionBarrier>(optik, *scene_, "tool0", p_min, p_max, dt);
   std::vector<std::shared_ptr<Barrier>> barriers = {barrier};
 
   const Eigen::VectorXd v_max = Eigen::VectorXd::Constant(num_variables_, 1e-6);
-  auto velocity_limit = std::make_shared<VelocityLimit>(oink, dt, v_max);
+  auto velocity_limit = std::make_shared<VelocityLimit>(optik, dt, v_max);
   std::vector<std::shared_ptr<Constraints>> constraints = {velocity_limit};
 
   auto target = makeCartesianConfig("tool0", p, Eigen::Quaterniond(tool_pose.block<3, 3>(0, 0)));
-  auto task = std::make_shared<FrameTask>(oink, *scene_, target);
+  auto task = std::make_shared<FrameTask>(optik, *scene_, target);
   std::vector<std::shared_ptr<Task>> tasks = {task};
 
   Eigen::VectorXd delta_q(num_variables_);
-  auto result = oink.solveIk(*scene_, tasks, constraints, barriers, delta_q);
+  auto result = optik.solveIk(*scene_, tasks, constraints, barriers, delta_q);
   EXPECT_FALSE(result.has_value()) << "solveIk() unexpectedly succeeded on an infeasible QP with "
                                       "primal_infeasibility_solving disabled";
 }
@@ -1118,16 +1118,16 @@ TEST_F(OinkTest, InfeasibleQpReportsErrorWhenInfeasibilitySolvingDisabled) {
 // A failed solve must not corrupt subsequent solves. On a non-converged status the solver's
 // warm-start state is reset, so a follow-up solve can recover to a valid displacement rather than
 // warm starting from the failed solve's garbage solution.
-TEST_F(OinkTest, RecoversAfterFailedSolve) {
+TEST_F(OptikTest, RecoversAfterFailedSolve) {
   Eigen::VectorXd q = Eigen::VectorXd::Zero(num_variables_);
   q.head(6) << 0.0, -1.5708, 1.5708, -1.5708, -1.5708, 0.0;
   scene_->setJointPositions(q);
 
   // warm_start defaults to true; disable the closest-feasible fallback so the infeasible QP
   // below surfaces a hard error (the path whose self-healing we are guarding).
-  OinkSettings settings;
+  OptikSettings settings;
   settings.primal_infeasibility_solving = false;
-  Oink oink(*scene_, settings);
+  Optik optik(*scene_, settings);
 
   const Eigen::Matrix4d tool_pose = scene_->forwardKinematics(q, "tool0");
   const Eigen::Vector3d p = tool_pose.block<3, 1>(0, 3);
@@ -1135,30 +1135,30 @@ TEST_F(OinkTest, RecoversAfterFailedSolve) {
   const double dt = 0.1;
   const Eigen::Vector3d p_min(p.x() - 10.0, p.y() - 10.0, p.z() + 0.2);
   const Eigen::Vector3d p_max = p + Eigen::Vector3d(10.0, 10.0, 10.0);
-  auto barrier = std::make_shared<PositionBarrier>(oink, *scene_, "tool0", p_min, p_max, dt);
+  auto barrier = std::make_shared<PositionBarrier>(optik, *scene_, "tool0", p_min, p_max, dt);
   std::vector<std::shared_ptr<Barrier>> barriers = {barrier};
 
   auto target = makeCartesianConfig("tool0", p, Eigen::Quaterniond(tool_pose.block<3, 3>(0, 0)));
-  auto task = std::make_shared<FrameTask>(oink, *scene_, target);
+  auto task = std::make_shared<FrameTask>(optik, *scene_, target);
   std::vector<std::shared_ptr<Task>> tasks = {task};
 
   // First solve: a tight velocity limit makes the QP infeasible, so solveIk() reports an error.
   const Eigen::VectorXd v_max_tight = Eigen::VectorXd::Constant(num_variables_, 1e-6);
-  auto velocity_limit_tight = std::make_shared<VelocityLimit>(oink, dt, v_max_tight);
+  auto velocity_limit_tight = std::make_shared<VelocityLimit>(optik, dt, v_max_tight);
   std::vector<std::shared_ptr<Constraints>> constraints_tight = {velocity_limit_tight};
 
   Eigen::VectorXd delta_q_fail(num_variables_);
-  auto fail_result = oink.solveIk(*scene_, tasks, constraints_tight, barriers, delta_q_fail);
+  auto fail_result = optik.solveIk(*scene_, tasks, constraints_tight, barriers, delta_q_fail);
   ASSERT_FALSE(fail_result.has_value()) << "expected the tight-velocity QP to be infeasible";
 
   // Second solve: a generous velocity limit with the SAME row count keeps the solver from
   // rebuilding, so it goes through the update + warm-start path. It must recover cleanly.
   const Eigen::VectorXd v_max_loose = Eigen::VectorXd::Constant(num_variables_, 10.0);
-  auto velocity_limit_loose = std::make_shared<VelocityLimit>(oink, dt, v_max_loose);
+  auto velocity_limit_loose = std::make_shared<VelocityLimit>(optik, dt, v_max_loose);
   std::vector<std::shared_ptr<Constraints>> constraints_loose = {velocity_limit_loose};
 
   Eigen::VectorXd delta_q_recover(num_variables_);
-  auto recover_result = oink.solveIk(*scene_, tasks, constraints_loose, barriers, delta_q_recover);
+  auto recover_result = optik.solveIk(*scene_, tasks, constraints_loose, barriers, delta_q_recover);
   ASSERT_TRUE(recover_result.has_value())
       << "solveIk() must recover after a failed solve: " << recover_result.error();
   EXPECT_TRUE(delta_q_recover.allFinite());

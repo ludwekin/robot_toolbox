@@ -1,25 +1,25 @@
-#include <robot_toolbox_oink/constraints/acceleration_limit.hpp>
+#include <robot_toolbox_optik/constraints/acceleration_limit.hpp>
 
 #include <cmath>
 #include <limits>
 #include <stdexcept>
 
 #include <robot_toolbox/core/scene_utils.hpp>
-#include <robot_toolbox_oink/optimal_ik.hpp>
+#include <robot_toolbox_optik/optik.hpp>
 
 namespace robot_toolbox {
 
-AccelerationLimit::AccelerationLimit(const Oink& oink, double dt, const Eigen::VectorXd& a_max)
-    : dt(dt), a_max(a_max), Delta_q_prev(Eigen::VectorXd::Zero(oink.num_variables)),
-      num_variables(oink.num_variables), v_indices(oink.v_indices), delta_q_max(oink.num_variables),
-      delta_q_min(oink.num_variables) {
+AccelerationLimit::AccelerationLimit(const Optik& optik, double dt, const Eigen::VectorXd& a_max)
+    : dt(dt), a_max(a_max), Delta_q_prev(Eigen::VectorXd::Zero(optik.num_variables)),
+      num_variables(optik.num_variables), v_indices(optik.v_indices), delta_q_max(optik.num_variables),
+      delta_q_min(optik.num_variables) {
   if (dt <= 0.0) {
     throw std::invalid_argument("AccelerationLimit: dt must be positive, got " +
                                 std::to_string(dt));
   }
   if (a_max.size() != static_cast<Eigen::Index>(num_variables)) {
     throw std::invalid_argument("AccelerationLimit: a_max size (" + std::to_string(a_max.size()) +
-                                ") does not match oink.num_variables (" +
+                                ") does not match optik.num_variables (" +
                                 std::to_string(num_variables) + ")");
   }
   for (int i = 0; i < a_max.size(); ++i) {

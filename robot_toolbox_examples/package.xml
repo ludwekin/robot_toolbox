@@ -12,8 +12,8 @@
   <depend>robot_toolbox</depend>
   <depend>robot_toolbox_example_models</depend>
   <depend>robot_toolbox_cartesian_planning</depend>
-  <depend>robot_toolbox_simple_ik</depend>
-  <depend>robot_toolbox_oink</depend>
+  <depend>robot_toolbox_dls_ik</depend>
+  <depend>robot_toolbox_optik</depend>
   <depend>robot_toolbox_rrt</depend>
   <depend>robot_toolbox_toppra</depend>
 

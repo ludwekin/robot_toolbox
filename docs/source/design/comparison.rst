@@ -88,7 +88,7 @@ A closer look at Robot_Toolbox and the frameworks with the most overlapping scop
      - Bullet (discrete + continuous swept) or FCL (discrete) plugins
      - None — user-supplied validity checkers
    * - Inverse kinematics
-     - SimpleIK (damped least squares) and OInK (QP-based with task priorities and control barrier functions)
+     - DlsIk (damped least squares) and Optik (QP-based with task priorities and control barrier functions)
      - Plugins: KDL, TRAC-IK, bio_ik, IKFast
      - Plugins: KDL, OPW, UR, IKFast
      - None
@@ -128,7 +128,7 @@ A closer look at Robot_Toolbox and the frameworks with the most overlapping scop
      - Octree (octomap) collision geometry
      - None
    * - Servoing / teleoperation
-     - No dedicated servo component, but OInK supports servo-style control (see the teleoperation example)
+     - No dedicated servo component, but Optik supports servo-style control (see the teleoperation example)
      - MoveIt Servo — a dedicated component, though in practice it tends to require substantial tuning to get good results
      - None
      - None

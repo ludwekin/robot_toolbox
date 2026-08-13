@@ -1,6 +1,6 @@
-# OInK: Optimal Inverse Kinematics
+# Optik: Optimal Inverse Kinematics
 
-The OInK solver uses Quadratic Programming (QP) to compute joint displacements that achieve multiple objectives while respecting constraints and safety barriers.
+The Optik solver uses Quadratic Programming (QP) to compute joint displacements that achieve multiple objectives while respecting constraints and safety barriers.
 
 For more information, refer to the [documentation](../docs/source/concepts/inverse_kinematics.rst).
 

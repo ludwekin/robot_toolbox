@@ -60,6 +60,7 @@ add_library(robot_toolbox SHARED
     src/core/scene.cpp
     src/core/scene_utils.cpp
     src/core/types.cpp
+    src/control/impedance_controller.cpp
 )
 target_include_directories(robot_toolbox PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>

@@ -17,13 +17,13 @@ Simple IK
 ---------
 
 .. autodoxygenindex::
-    :project: robot_toolbox_simple_ik
+    :project: robot_toolbox_dls_ik
 
-Optimal IK (OInK)
+Optimal IK (Optik)
 -----------------
 
 .. autodoxygenindex::
-    :project: robot_toolbox_oink
+    :project: robot_toolbox_optik
 
 RRT
 ---

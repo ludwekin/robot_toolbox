@@ -1,9 +1,9 @@
 <?xml version="1.0"?>
 <?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
 <package format="3">
-  <name>robot_toolbox_oink</name>
+  <name>robot_toolbox_optik</name>
   <version>0.5.1</version>
-  <description>OInK - Optimal Inverse Kinematics solver for Robot_Toolbox.</description>
+  <description>Optik - Optimal Inverse Kinematics solver for Robot_Toolbox.</description>
   <maintainer email="sebastian.jahr@tuta.io">Sebastian Jahr</maintainer>
   <maintainer email="sebas.a.castro@gmail.com">Sebastian Castro</maintainer>
   <license>MIT</license>

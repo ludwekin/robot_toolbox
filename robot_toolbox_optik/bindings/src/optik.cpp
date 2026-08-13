@@ -8,22 +8,22 @@
 #include <nanobind/stl/vector.h>
 
 #include <robot_toolbox/core/scene.hpp>
-#include <robot_toolbox_oink/barriers/position_barrier.hpp>
-#include <robot_toolbox_oink/barriers/self_collision_barrier.hpp>
-#include <robot_toolbox_oink/constraints/acceleration_limit.hpp>
-#include <robot_toolbox_oink/constraints/position_limit.hpp>
-#include <robot_toolbox_oink/constraints/velocity_limit.hpp>
-#include <robot_toolbox_oink/optimal_ik.hpp>
-#include <robot_toolbox_oink/tasks/configuration.hpp>
-#include <robot_toolbox_oink/tasks/frame.hpp>
+#include <robot_toolbox_optik/barriers/position_barrier.hpp>
+#include <robot_toolbox_optik/barriers/self_collision_barrier.hpp>
+#include <robot_toolbox_optik/constraints/acceleration_limit.hpp>
+#include <robot_toolbox_optik/constraints/position_limit.hpp>
+#include <robot_toolbox_optik/constraints/velocity_limit.hpp>
+#include <robot_toolbox_optik/optik.hpp>
+#include <robot_toolbox_optik/tasks/configuration.hpp>
+#include <robot_toolbox_optik/tasks/frame.hpp>
 
-#include <modules/optimal_ik.hpp>
+#include <modules/optik.hpp>
 
 namespace robot_toolbox {
 
 using namespace nanobind::literals;
 
-void init_optimal_ik(nanobind::module_& m) {
+void init_optik(nanobind::module_& m) {
 
   nanobind::class_<Task>(m, "Task", "Abstract base class for IK tasks.")
       .def_ro("gain", &Task::gain, "Task gain for low-pass filtering.")
@@ -56,9 +56,9 @@ void init_optimal_ik(nanobind::module_& m) {
   // Bind FrameTask inheriting from Task
   nanobind::class_<FrameTask, Task>(m, "FrameTask",
                                     "Task to reach a target pose for a specified frame.")
-      .def(nanobind::init<const Oink&, const Scene&, const CartesianConfiguration&,
+      .def(nanobind::init<const Optik&, const Scene&, const CartesianConfiguration&,
                           const FrameTaskOptions&>(),
-           "oink"_a, "scene"_a, "target_pose"_a, "options"_a = FrameTaskOptions{})
+           "optik"_a, "scene"_a, "target_pose"_a, "options"_a = FrameTaskOptions{})
       .def_ro("frame_name", &FrameTask::frame_name, "Name of the frame to control.")
       .def_ro("frame_id", &FrameTask::frame_id,
               "Index of the frame in the scene's Pinocchio model.")
@@ -86,9 +86,9 @@ void init_optimal_ik(nanobind::module_& m) {
   // Bind ConfigurationTask inheriting from Task
   nanobind::class_<ConfigurationTask, Task>(m, "ConfigurationTask",
                                             "Task to reach a target joint configuration.")
-      .def(nanobind::init<const Oink&, const Eigen::VectorXd&, const Eigen::VectorXd&,
+      .def(nanobind::init<const Optik&, const Eigen::VectorXd&, const Eigen::VectorXd&,
                           const ConfigurationTaskOptions&>(),
-           "oink"_a, "target_q"_a, "joint_weights"_a, "options"_a = ConfigurationTaskOptions{})
+           "optik"_a, "target_q"_a, "joint_weights"_a, "options"_a = ConfigurationTaskOptions{})
       .def_rw("target_q", &ConfigurationTask::target_q, "Target joint configuration.")
       .def_rw("joint_weights", &ConfigurationTask::joint_weights,
               "Weights for each joint in the configuration task.")
@@ -101,14 +101,14 @@ void init_optimal_ik(nanobind::module_& m) {
   // Bind PositionLimit constraint
   nanobind::class_<PositionLimit, Constraints>(m, "PositionLimit",
                                                "Constraint to enforce joint position limits.")
-      .def(nanobind::init<const Oink&, double>(), "oink"_a, "gain"_a = 1.0)
+      .def(nanobind::init<const Optik&, double>(), "optik"_a, "gain"_a = 1.0)
       .def_rw("config_limit_gain", &PositionLimit::config_limit_gain,
               "Gain for position limit enforcement.");
 
   // Bind VelocityLimit constraint
   nanobind::class_<VelocityLimit, Constraints>(m, "VelocityLimit",
                                                "Constraint to enforce joint velocity limits.")
-      .def(nanobind::init<const Oink&, double, const Eigen::VectorXd&>(), "oink"_a, "dt"_a,
+      .def(nanobind::init<const Optik&, double, const Eigen::VectorXd&>(), "optik"_a, "dt"_a,
            "v_max"_a)
       .def_rw("dt", &VelocityLimit::dt, "Time step for velocity calculation.")
       .def_rw("v_max", &VelocityLimit::v_max, "Maximum joint velocities.");
@@ -119,7 +119,7 @@ void init_optimal_ik(nanobind::module_& m) {
       "Constraint to enforce joint acceleration limits by bounding the change in velocity\n"
       "between successive IK steps (plus a braking-distance term toward position limits).\n"
       "Inspired by pink.limits.AccelerationLimit.")
-      .def(nanobind::init<const Oink&, double, const Eigen::VectorXd&>(), "oink"_a, "dt"_a,
+      .def(nanobind::init<const Optik&, double, const Eigen::VectorXd&>(), "optik"_a, "dt"_a,
            "a_max"_a, "Create an acceleration limit with per-joint maximum accelerations.")
       .def("setLastVelocity", &AccelerationLimit::setLastVelocity, "v_prev"_a,
            "Record the velocity integrated on the previous step (Delta_q_prev = v_prev * dt,\n"
@@ -156,10 +156,10 @@ void init_optimal_ik(nanobind::module_& m) {
   nanobind::class_<PositionBarrier, Barrier>(
       m, "PositionBarrier",
       "Position barrier constraint that keeps a frame within an axis-aligned bounding box.")
-      .def(nanobind::init<const Oink&, const Scene&, const std::string&, const Eigen::Vector3d&,
+      .def(nanobind::init<const Optik&, const Scene&, const std::string&, const Eigen::Vector3d&,
                           const Eigen::Vector3d&, double, const ConstraintAxisSelection&, double,
                           double, double>(),
-           "oink"_a, "scene"_a, "frame_name"_a, "p_min"_a, "p_max"_a, "dt"_a,
+           "optik"_a, "scene"_a, "frame_name"_a, "p_min"_a, "p_max"_a, "dt"_a,
            "axis_selection"_a = ConstraintAxisSelection(), "gain"_a = 1.0,
            "safe_displacement_gain"_a = 1.0, "safety_margin"_a = 0.0,
            "Create a position barrier with optional axis selection.")
@@ -198,8 +198,8 @@ void init_optimal_ik(nanobind::module_& m) {
       "Self-collision avoidance barrier based on hpp-fcl / coal collision pair distances.\n\n"
       "Constrains the closest `n_collision_pairs` collision pairs in the scene to remain at\n"
       "least `d_min` apart. Inspired by pink.barriers.SelfCollisionBarrier.")
-      .def(nanobind::init<const Oink&, const Scene&, double, const SelfCollisionBarrierOptions&>(),
-           "oink"_a, "scene"_a, "dt"_a, "options"_a = SelfCollisionBarrierOptions{},
+      .def(nanobind::init<const Optik&, const Scene&, double, const SelfCollisionBarrierOptions&>(),
+           "optik"_a, "scene"_a, "dt"_a, "options"_a = SelfCollisionBarrierOptions{},
            "Create a self-collision barrier.")
       .def_ro("n_collision_pairs", &SelfCollisionBarrier::n_collision_pairs,
               "Number of closest collision pairs constrained (clipped to the scene's pair count).")
@@ -210,41 +210,41 @@ void init_optimal_ik(nanobind::module_& m) {
           "Maximum distance (meters) at which a collision pair is tracked; pairs whose bounding "
           "boxes are farther apart than this skip exact narrow-phase distance.");
 
-  // Bind OinkSettings QP solver settings struct
-  nanobind::class_<OinkSettings>(m, "OinkSettings", "Solver settings for the Oink QP (ProxQP).")
+  // Bind OptikSettings QP solver settings struct
+  nanobind::class_<OptikSettings>(m, "OptikSettings", "Solver settings for the Optik QP (ProxQP).")
       .def(nanobind::init<>())
-      .def_rw("eps_abs", &OinkSettings::eps_abs,
+      .def_rw("eps_abs", &OptikSettings::eps_abs,
               "Absolute stopping tolerance on the primal/dual residuals.")
-      .def_rw("eps_rel", &OinkSettings::eps_rel,
+      .def_rw("eps_rel", &OptikSettings::eps_rel,
               "Relative stopping tolerance on the primal/dual residuals (0 disables it).")
-      .def_rw("max_iter", &OinkSettings::max_iter, "Maximum number of solver iterations.")
-      .def_rw("verbose", &OinkSettings::verbose, "Print solver internals to stdout.")
-      .def_rw("warm_start", &OinkSettings::warm_start,
+      .def_rw("max_iter", &OptikSettings::max_iter, "Maximum number of solver iterations.")
+      .def_rw("verbose", &OptikSettings::verbose, "Print solver internals to stdout.")
+      .def_rw("warm_start", &OptikSettings::warm_start,
               "Warm start each solve with the previous solution (recommended for control loops).")
-      .def_rw("primal_infeasibility_solving", &OinkSettings::primal_infeasibility_solving,
+      .def_rw("primal_infeasibility_solving", &OptikSettings::primal_infeasibility_solving,
               "When the QP is primal-infeasible, solve the closest feasible problem in the\n"
               "least-squares sense instead of failing, so solveIk() always returns a usable\n"
               "displacement.");
-  // Bind Oink solver
-  nanobind::class_<Oink>(m, "Oink", "Optimal Inverse Kinematics solver.")
+  // Bind Optik solver
+  nanobind::class_<Optik>(m, "Optik", "Optimal Inverse Kinematics solver.")
       .def(nanobind::init<const Scene&, const std::string&>(), "scene"_a, "group_name"_a,
            "Constructor for a named joint group.")
       .def(nanobind::init<const Scene&>(), "scene"_a,
            "Constructor for the full robot (all joints).")
-      .def(nanobind::init<const Scene&, const std::string&, const OinkSettings&>(), "scene"_a,
+      .def(nanobind::init<const Scene&, const std::string&, const OptikSettings&>(), "scene"_a,
            "group_name"_a, "settings"_a,
            "Constructor for a named joint group with custom solver settings.")
-      .def(nanobind::init<const Scene&, const OinkSettings&>(), "scene"_a, "settings"_a,
+      .def(nanobind::init<const Scene&, const OptikSettings&>(), "scene"_a, "settings"_a,
            "Constructor for the full robot with custom solver settings.")
-      .def_rw("settings", &Oink::settings,
+      .def_rw("settings", &Optik::settings,
               "QP solver settings. Changes take effect the next time the solver is rebuilt "
               "(i.e., when the constraint dimensions change).")
-      .def_ro("num_variables", &Oink::num_variables, "Number of optimization variables.")
-      .def_ro("q_indices", &Oink::q_indices, "Position indices of the joint group.")
-      .def_ro("v_indices", &Oink::v_indices, "Velocity indices of the joint group.")
+      .def_ro("num_variables", &Optik::num_variables, "Number of optimization variables.")
+      .def_ro("q_indices", &Optik::q_indices, "Position indices of the joint group.")
+      .def_ro("v_indices", &Optik::v_indices, "Velocity indices of the joint group.")
       .def(
           "solveIk",
-          [](Oink& self, const Scene& scene, const std::vector<std::shared_ptr<Task>>& tasks,
+          [](Optik& self, const Scene& scene, const std::vector<std::shared_ptr<Task>>& tasks,
              const std::vector<std::shared_ptr<Constraints>>& constraints,
              const std::vector<std::shared_ptr<Barrier>>& barriers,
              nanobind::DRef<Eigen::VectorXd> delta_q, double regularization) {
@@ -273,15 +273,15 @@ void init_optimal_ik(nanobind::module_& m) {
           "    RuntimeError: If the QP solver fails to find a solution.\n\n"
           "Examples:\n"
           "    # Without barriers:\n"
-          "    delta_q = np.zeros(oink.num_variables)\n"
-          "    oink.solveIk(scene, tasks, constraints, [], delta_q)\n\n"
+          "    delta_q = np.zeros(optik.num_variables)\n"
+          "    optik.solveIk(scene, tasks, constraints, [], delta_q)\n\n"
           "    # With barriers:\n"
-          "    oink.solveIk(scene, tasks, constraints, barriers, delta_q)\n\n"
+          "    optik.solveIk(scene, tasks, constraints, barriers, delta_q)\n\n"
           "    # With custom regularization:\n"
-          "    oink.solveIk(scene, tasks, constraints, barriers, delta_q, 1e-6)")
+          "    optik.solveIk(scene, tasks, constraints, barriers, delta_q, 1e-6)")
       .def(
           "solveIk",
-          [](Oink& self, const Scene& scene, const std::vector<std::shared_ptr<Task>>& tasks,
+          [](Optik& self, const Scene& scene, const std::vector<std::shared_ptr<Task>>& tasks,
              nanobind::DRef<Eigen::VectorXd> delta_q, double regularization) {
             auto result = self.solveIk(scene, tasks, delta_q, regularization);
             if (!result.has_value()) {
@@ -295,11 +295,11 @@ void init_optimal_ik(nanobind::module_& m) {
           "    delta_q: Pre-allocated numpy array for output (size = num_variables).\n"
           "    regularization: Tikhonov regularization weight (default: 1e-12).\n\n"
           "Example:\n"
-          "    delta_q = np.zeros(oink.num_variables)\n"
-          "    oink.solveIk(scene, tasks, delta_q)")
+          "    delta_q = np.zeros(optik.num_variables)\n"
+          "    optik.solveIk(scene, tasks, delta_q)")
       .def(
           "solveIk",
-          [](Oink& self, const Scene& scene, const std::vector<std::shared_ptr<Task>>& tasks,
+          [](Optik& self, const Scene& scene, const std::vector<std::shared_ptr<Task>>& tasks,
              const std::vector<std::shared_ptr<Constraints>>& constraints,
              nanobind::DRef<Eigen::VectorXd> delta_q, double regularization) {
             auto result = self.solveIk(scene, tasks, constraints, delta_q, regularization);
@@ -315,11 +315,11 @@ void init_optimal_ik(nanobind::module_& m) {
           "    delta_q: Pre-allocated numpy array for output (size = num_variables).\n"
           "    regularization: Tikhonov regularization weight (default: 1e-12).\n\n"
           "Example:\n"
-          "    delta_q = np.zeros(oink.num_variables)\n"
-          "    oink.solveIk(scene, tasks, constraints, delta_q)")
+          "    delta_q = np.zeros(optik.num_variables)\n"
+          "    optik.solveIk(scene, tasks, constraints, delta_q)")
       .def(
           "solveIk",
-          [](Oink& self, const Scene& scene, const std::vector<std::shared_ptr<Task>>& tasks,
+          [](Optik& self, const Scene& scene, const std::vector<std::shared_ptr<Task>>& tasks,
              const std::vector<std::shared_ptr<Barrier>>& barriers,
              nanobind::DRef<Eigen::VectorXd> delta_q, double regularization) {
             auto result = self.solveIk(scene, tasks, barriers, delta_q, regularization);
@@ -335,11 +335,11 @@ void init_optimal_ik(nanobind::module_& m) {
           "    delta_q: Pre-allocated numpy array for output (size = num_variables).\n"
           "    regularization: Tikhonov regularization weight (default: 1e-12).\n\n"
           "Example:\n"
-          "    delta_q = np.zeros(oink.num_variables)\n"
-          "    oink.solveIk(scene, tasks, barriers, delta_q)")
+          "    delta_q = np.zeros(optik.num_variables)\n"
+          "    optik.solveIk(scene, tasks, barriers, delta_q)")
       .def(
           "enforceBarriers",
-          [](Oink& self, const Scene& scene, const std::vector<std::shared_ptr<Barrier>>& barriers,
+          [](Optik& self, const Scene& scene, const std::vector<std::shared_ptr<Barrier>>& barriers,
              nanobind::DRef<Eigen::VectorXd> delta_q, double tolerance) {
             auto result = self.enforceBarriers(scene, barriers, delta_q, tolerance);
             if (!result.has_value()) {
@@ -362,9 +362,9 @@ void init_optimal_ik(nanobind::module_& m) {
           "Raises:\n"
           "    RuntimeError: If barrier evaluation fails (e.g., frame not found).\n\n"
           "Example:\n"
-          "    delta_q = np.zeros(oink.num_variables)\n"
-          "    oink.solveIk(scene, tasks, constraints, barriers, delta_q)\n"
-          "    oink.enforceBarriers(scene, barriers, delta_q)");
+          "    delta_q = np.zeros(optik.num_variables)\n"
+          "    optik.solveIk(scene, tasks, constraints, barriers, delta_q)\n"
+          "    optik.enforceBarriers(scene, barriers, delta_q)");
 }
 
 }  // namespace robot_toolbox

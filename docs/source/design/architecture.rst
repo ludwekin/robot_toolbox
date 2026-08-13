@@ -20,8 +20,8 @@ Colors indicate the implementation language of each component: C++ only, Python 
 
        subgraph ALGOS["Algorithm packages"]
            CART["CartesianPathPlanner<br/>(robot_toolbox.cartesian_planning)"]
-           SINK["SimpleIK<br/>(robot_toolbox.simple_ik)"]
-           OINK["OInK<br/>(robot_toolbox.optimal_ik)"]
+           SINK["DlsIk<br/>(robot_toolbox.dls_ik)"]
+           OPTIK["Optik<br/>(robot_toolbox.optik)"]
            RRT["RRT<br/>(robot_toolbox.rrt)"]
            TOPPRA["TOPP-RA<br/>(robot_toolbox.toppra)"]
        end
@@ -46,16 +46,16 @@ Colors indicate the implementation language of each component: C++ only, Python 
        USER --> ALGOS
        USER --> CORE
 
-       CART --> OINK
+       CART --> OPTIK
        CART --> TOPPRA
        SINK --> CORE
-       OINK --> CORE
+       OPTIK --> CORE
        RRT --> CORE
        TOPPRA --> CORE
        CART --> CORE
        SHORT --> SCENE
 
-       OINK --> PROXSUITE
+       OPTIK --> PROXSUITE
        RRT --> DYNO
        TOPPRA --> TOPPRALIB
        SCENE --> PIN
@@ -78,7 +78,7 @@ Colors indicate the implementation language of each component: C++ only, Python 
 
        class LCPP,PROXSUITE,TOPPRALIB,DYNO cpp
        class LPY,VIZ,INTERP,VISER,MPL python
-       class LBOTH,CART,SINK,OINK,RRT,TOPPRA,SCENE,TYPES,SHORT,PIN,COAL both
+       class LBOTH,CART,SINK,OPTIK,RRT,TOPPRA,SCENE,TYPES,SHORT,PIN,COAL both
        class USER neutral
 
 Note that all components use `Eigen <https://eigen.tuxfamily.org/>`_ for linear algebra; it is omitted from the diagram for clarity.
@@ -99,12 +99,12 @@ Each C++ package ships its own Python bindings, exposed as a submodule of the ``
    * - ``robot_toolbox``
      - ``robot_toolbox.core``, ``robot_toolbox.filters``
      - ``Scene``, standard data types, collision checking, sampling, path utilities, and signal filters.
-   * - ``robot_toolbox_simple_ik``
-     - ``robot_toolbox.simple_ik``
-     - Damped least-squares inverse kinematics (:doc:`SimpleIK </concepts/inverse_kinematics>`).
-   * - ``robot_toolbox_oink``
-     - ``robot_toolbox.optimal_ik``
-     - QP-based inverse kinematics with tasks, constraints, and barriers (:ref:`OInK <oink-solver>`).
+   * - ``robot_toolbox_dls_ik``
+     - ``robot_toolbox.dls_ik``
+     - Damped least-squares inverse kinematics (:doc:`DlsIk </concepts/inverse_kinematics>`).
+   * - ``robot_toolbox_optik``
+     - ``robot_toolbox.optik``
+     - QP-based inverse kinematics with tasks, constraints, and barriers (:ref:`Optik <optik-solver>`).
    * - ``robot_toolbox_rrt``
      - ``robot_toolbox.rrt``
      - :doc:`Sampling-based motion planning </concepts/sampling_based_planning>` with RRT.
@@ -113,7 +113,7 @@ Each C++ package ships its own Python bindings, exposed as a submodule of the ``
      - Time-optimal :doc:`trajectory generation </concepts/trajectory_generation>` using TOPP-RA.
    * - ``robot_toolbox_cartesian_planning``
      - ``robot_toolbox.cartesian_planning``
-     - :doc:`Cartesian path planning </concepts/cartesian_planning>`, composing OInK and TOPP-RA.
+     - :doc:`Cartesian path planning </concepts/cartesian_planning>`, composing Optik and TOPP-RA.
    * - ``robot_toolbox_example_models``
      - ``robot_toolbox.example_models``
      - Example robot models (URDF/SRDF) used in examples and tests.
@@ -130,7 +130,7 @@ It owns the Pinocchio robot model and data, the collision geometry model, and pl
 On top of these it provides the queries every algorithm needs: forward kinematics, frame Jacobians, joint limits and groups, collision and distance checks, random and collision-free sampling, and interpolation/integration that respects the configuration space topology.
 
 Algorithms take a ``Scene`` (usually as a ``std::shared_ptr``) and work with the standard data types, though they can also extract the underlying Pinocchio model information directly from the scene as necessary.
-For thread safety, components that check collisions concurrently (such as RRT and OInK) snapshot a private ``CollisionContext`` from the ``Scene`` instead of mutating shared state.
+For thread safety, components that check collisions concurrently (such as RRT and Optik) snapshot a private ``CollisionContext`` from the ``Scene`` instead of mutating shared state.
 This provides an additional benefit of taking advantage of Pinocchio's broadphase manager for faster collision checking.
 
 The core package also provides post-processing utilities that operate on paths, such as :doc:`path shortcutting </concepts/path_shortcutting>` and uniform resampling.
@@ -141,11 +141,11 @@ Algorithm packages
 
 Each algorithm package builds on the core package, bringing in its own external solver where needed:
 
-- **SimpleIK** iterates a damped least-squares update using Jacobians from the ``Scene``.
-- **OInK** formulates IK as a quadratic program over tasks, constraints, and control barrier functions, and solves it with `ProxSuite <https://github.com/Simple-Robotics/proxsuite>`_.
+- **DlsIk** iterates a damped least-squares update using Jacobians from the ``Scene``.
+- **Optik** formulates IK as a quadratic program over tasks, constraints, and control barrier functions, and solves it with `ProxSuite <https://github.com/Simple-Robotics/proxsuite>`_.
 - **RRT** grows search trees in configuration space, using the ``Scene`` for sampling and collision checks and the vendored `dynotree <https://github.com/quimortiz/dynotree>`_ k-d tree for nearest-neighbor lookups.
 - **TOPP-RA** wraps the `toppra <https://github.com/hungpham2511/toppra>`_ library to time-parameterize joint paths subject to the velocity and acceleration limits stored in the ``Scene``.
-- **CartesianPathPlanner** is the main integration point: it tracks a task-space path with an internal OInK solver and times the result either with a trapezoidal velocity profile or with TOPP-RA.
+- **CartesianPathPlanner** is the main integration point: it tracks a task-space path with an internal Optik solver and times the result either with a trapezoidal velocity profile or with TOPP-RA.
 
 See the :doc:`Concepts </concepts/index>` section for a detailed description of each algorithm.
 

@@ -8,8 +8,8 @@ ROOT = Path(__file__).resolve().parents[1]
 PYTHON_BINDING_PACKAGES = (
     "robot_toolbox_example_models",
     "robot_toolbox",
-    "robot_toolbox_simple_ik",
-    "robot_toolbox_oink",
+    "robot_toolbox_dls_ik",
+    "robot_toolbox_optik",
     "robot_toolbox_rrt",
     "robot_toolbox_toppra",
     "robot_toolbox_cartesian_planning",

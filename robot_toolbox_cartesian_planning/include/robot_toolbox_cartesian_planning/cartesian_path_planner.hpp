@@ -11,7 +11,7 @@
 
 #include <robot_toolbox/core/scene.hpp>
 #include <robot_toolbox/core/types.hpp>
-#include <robot_toolbox_oink/optimal_ik.hpp>
+#include <robot_toolbox_optik/optik.hpp>
 #include <robot_toolbox_toppra/toppra.hpp>
 
 namespace robot_toolbox {
@@ -43,7 +43,7 @@ struct CartesianPlannerOptions {
   std::string group_name = "";
 
   /// @brief The output trajectory sample period (control period), in seconds.
-  /// @details This is also the sample time used by the OInK solver.
+  /// @details This is also the sample time used by the Optik solver.
   double dt = 0.01;
 
   /// @brief Which timing/speed strategy to use.
@@ -73,19 +73,19 @@ struct CartesianPlannerOptions {
   /// @brief Maximum allowed orientation deviation from the path, in radians.
   double max_orientation_error = 0.01;
 
-  /// @brief Oink FrameTask position cost weight.
+  /// @brief Optik FrameTask position cost weight.
   double position_cost = 1.0;
 
-  /// @brief Oink FrameTask orientation cost weight.
+  /// @brief Optik FrameTask orientation cost weight.
   double orientation_cost = 1.0;
 
-  /// @brief Oink FrameTask proportional gain.
+  /// @brief Optik FrameTask proportional gain.
   double task_gain = 1.0;
 
-  /// @brief Oink FrameTask Levenberg-Marquardt damping.
+  /// @brief Optik FrameTask Levenberg-Marquardt damping.
   double lm_damping = 0.01;
 
-  /// @brief Tikhonov regularization weight for the Oink QP Hessian.
+  /// @brief Tikhonov regularization weight for the Optik QP Hessian.
   double regularization = 1e-6;
 
   /// @brief Weight of the priority-2 ConfigurationTask that regularizes redundant
@@ -145,7 +145,7 @@ struct CartesianPlannerOptions {
   tl::expected<void, std::string> validate() const;
 };
 
-/// @brief User-supplied OInK solver and objectives for the Cartesian path planner.
+/// @brief User-supplied Optik solver and objectives for the Cartesian path planner.
 /// @details Lets callers fully customize the differential-IK problem the planner solves at
 /// each control step instead of relying on the planner's built-in setup (one FrameTask per
 /// end-effector plus a nullspace ConfigurationTask, bounded by VelocityLimit and PositionLimit
@@ -159,15 +159,15 @@ struct CartesianPlannerOptions {
 /// (other than the tracking tasks' targets), so any q_start-dependent setup (e.g. seeding a
 /// ConfigurationTask) is the caller's responsibility.
 struct CartesianPlannerComponents {
-  /// @brief The OInK solver to use.
+  /// @brief The Optik solver to use.
   /// @details Must be constructed for the same scene and joint group as the planner.
   /// Must not be null.
-  std::shared_ptr<Oink> oink;
+  std::shared_ptr<Optik> optik;
 
   /// @brief The FrameTasks whose target poses uses to trace the path, one per end-effector.
   /// @details Entry i tracks the frame named by path.tip_frames[i] of the CartesianPath,
   /// so the count and order must match the path's specified tip frames.
-  /// Each task must be constructed against `oink` and must track the matching tip frame.
+  /// Each task must be constructed against `optik` and must track the matching tip frame.
   /// The tracking tasks are prepended to the solver's task list automatically.
   /// Must be non-empty with no null entries.
   std::vector<std::shared_ptr<FrameTask>> tracking_tasks;
@@ -185,11 +185,11 @@ struct CartesianPlannerComponents {
 };
 
 /// @brief Offline Cartesian path planner that traces a CartesianPath in joint space.
-/// @details Uses the Oink optimal IK solver as a differential-IK tracker.
+/// @details Uses the Optik optimal IK solver as a differential-IK tracker.
 class CartesianPathPlanner {
 public:
   /// @brief Constructor that builds the default differential-IK setup internally.
-  /// @details Constructs its own OInK solver and, on each plan() call, one FrameTask per
+  /// @details Constructs its own Optik solver and, on each plan() call, one FrameTask per
   /// end-effector in the path plus a nullspace ConfigurationTask, bounded by VelocityLimit and
   /// PositionLimit constraints, configured from `options`.
   /// @param scene A pointer to the scene to use for planning.
@@ -197,18 +197,18 @@ public:
   /// @throws std::runtime_error if the joint group cannot be resolved.
   CartesianPathPlanner(const std::shared_ptr<Scene> scene, const CartesianPlannerOptions& options);
 
-  /// @brief Constructor that uses a caller-supplied OInK solver and IK objectives.
+  /// @brief Constructor that uses a caller-supplied Optik solver and IK objectives.
   /// @details The planner traces the path by updating each `components.tracking_tasks` target
   /// every control step and solving with the provided solver, tasks, constraints, and barriers.
   /// The
-  /// Oink-related fields of `options` (costs, gains, limits, etc.) are ignored in this mode
+  /// Optik-related fields of `options` (costs, gains, limits, etc.) are ignored in this mode
   /// since the caller owns the objectives; timing/tolerance fields (dt, speeds, max errors,
   /// speed_mode, scales) still apply.
   /// @param scene A pointer to the scene to use for planning.
   /// @param options A struct containing planner options.
-  /// @param components The caller-supplied Oink solver and IK objectives.
+  /// @param components The caller-supplied Optik solver and IK objectives.
   /// @throws std::runtime_error if the joint group cannot be resolved, or if
-  /// `components.oink` is null, or `components.tracking_tasks` is empty or contains a null entry.
+  /// `components.optik` is null, or `components.tracking_tasks` is empty or contains a null entry.
   CartesianPathPlanner(const std::shared_ptr<Scene> scene, const CartesianPlannerOptions& options,
                        const CartesianPlannerComponents& components);
 
@@ -274,7 +274,7 @@ private:
     double sample(double s) const;
   };
 
-  /// @brief Builds the parts of the OInK problem that do not depend on the path or seed, once,
+  /// @brief Builds the parts of the Optik problem that do not depend on the path or seed, once,
   /// at construction time.
   /// @details Populates the reused solver-input buffers (constraints_, barriers_) and the
   /// velocity-limit verification vector. When `components` is provided this also assembles the
@@ -327,7 +327,7 @@ private:
                                                           const FeedrateProfile& profile,
                                                           double total_time, Eigen::VectorXd& q);
 
-  /// @brief Resolves the Cartesian path into a joint-space trace with the Oink tracker.
+  /// @brief Resolves the Cartesian path into a joint-space trace with the Optik tracker.
   /// @details Orchestrates buildFrameTracks -> buildFeedrateProfile -> convergeToStart ->
   /// runServoLoop. The reference advances at the commanded Cartesian speeds, ramped under a
   /// trapezoidal feedrate profile bounded by the accelerations, and throttled to stay within the
@@ -370,17 +370,17 @@ private:
   /// @brief The differential-IK solver used to resolve the Cartesian path into a joint trace.
   /// @details Constructed once for the planner's joint group (or supplied by the caller) and
   /// reused across plan() calls.
-  std::shared_ptr<Oink> oink_;
+  std::shared_ptr<Optik> optik_;
 
   /// @brief Caller-supplied tracking tasks, non-empty only when the components constructor is used.
   /// @details Cached at construction so buildFrameTracks() can wire each FrameTrack to its task on
   /// every plan() call; a non-empty value also marks the custom-components mode (in which the
   /// default FrameTask/ConfigurationTask/VelocityLimit/PositionLimit setup is bypassed). The other
-  /// caller-supplied objectives are consumed into oink_/tasks_/constraints_/barriers_ at
+  /// caller-supplied objectives are consumed into optik_/tasks_/constraints_/barriers_ at
   /// construction, so they do not need to be retained.
   std::vector<std::shared_ptr<FrameTask>> tracking_tasks_;
 
-  /// @brief Reused solver task list passed to Oink::solveIk each control step.
+  /// @brief Reused solver task list passed to Optik::solveIk each control step.
   /// @details Assembled once at construction in the custom-components mode; rebuilt in place each
   /// plan() in the default mode (the per-end-effector FrameTasks depend on the path and seed).
   std::vector<std::shared_ptr<Task>> tasks_;

@@ -2,6 +2,11 @@
 Changelog for package robot_toolbox
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Unreleased
+----------
+* Add Cartesian impedance controller (C++ library, Python bindings, unit tests, and example)
+* Contributors: None
+
 0.5.1 (2026-07-13)
 ------------------
 * Make nanobind-dev and python3-dev build dependencies in package.xml (`#264 <https://github.com/ludwekin/robot_toolbox/issues/264>`_)
@@ -10,7 +15,7 @@ Changelog for package robot_toolbox
 
 0.5.0 (2026-07-07)
 ------------------
-* Add unit tests for robot_toolbox_simple_ik package (`#257 <https://github.com/ludwekin/robot_toolbox/issues/257>`_)
+* Add unit tests for robot_toolbox_dls_ik package (`#257 <https://github.com/ludwekin/robot_toolbox/issues/257>`_)
 * Cartesian path planner (`#240 <https://github.com/ludwekin/robot_toolbox/issues/240>`_)
 * Make `ConfigurationTask` runtime tunable and add `AccelerationLimit` (`#250 <https://github.com/ludwekin/robot_toolbox/issues/250>`_)
 * Add broadphase culling to collision checking and self-collision barrier (`#254 <https://github.com/ludwekin/robot_toolbox/issues/254>`_)
@@ -22,7 +27,7 @@ Changelog for package robot_toolbox
 * support accel + jerk limits in urdf>=1.2  (`#235 <https://github.com/ludwekin/robot_toolbox/issues/235>`_)
 * Speed up path shortcutting (`#236 <https://github.com/ludwekin/robot_toolbox/issues/236>`_)
 * Speed up collision checking and RRT (`#232 <https://github.com/ludwekin/robot_toolbox/issues/232>`_)
-* Minor improvements to SimpleIK and forward kinematics (`#231 <https://github.com/ludwekin/robot_toolbox/issues/231>`_)
+* Minor improvements to DlsIk and forward kinematics (`#231 <https://github.com/ludwekin/robot_toolbox/issues/231>`_)
 * Scene parsing and joint configuration clamping improvements (`#228 <https://github.com/ludwekin/robot_toolbox/issues/228>`_)
 * Contributors: Erik Holum, Muslim Alaran, Sebastian Castro, Sebastian Jahr
 
@@ -31,7 +36,7 @@ Changelog for package robot_toolbox
 * Add Ubuntu 26.04 and ROS 2 Lyrical to CI (`#215 <https://github.com/ludwekin/robot_toolbox/issues/215>`_)
 * Add missing gtest and gmock deps in package.xmls (`#223 <https://github.com/ludwekin/robot_toolbox/issues/223>`_)
 * Modularize Python bindings (`#221 <https://github.com/ludwekin/robot_toolbox/issues/221>`_)
-* OInK self-collision barrier (`#207 <https://github.com/ludwekin/robot_toolbox/issues/207>`_)
+* Optik self-collision barrier (`#207 <https://github.com/ludwekin/robot_toolbox/issues/207>`_)
 * Use native mimic joint functionality in Pinocchio (`#214 <https://github.com/ludwekin/robot_toolbox/issues/214>`_)
 * Support planar joints (`#209 <https://github.com/ludwekin/robot_toolbox/issues/209>`_)
 * Add Stretch4 model (`#208 <https://github.com/ludwekin/robot_toolbox/issues/208>`_)
@@ -45,13 +50,13 @@ Changelog for package robot_toolbox
 
 0.3.0 (2026-04-18)
 ------------------
-* Incorporate scene and joint groups into OInK (`#177 <https://github.com/ludwekin/robot_toolbox/issues/177>`_)
+* Incorporate scene and joint groups into Optik (`#177 <https://github.com/ludwekin/robot_toolbox/issues/177>`_)
 * Add octree support (`#139 <https://github.com/ludwekin/robot_toolbox/issues/139>`_)
 * Add console_bridge to cmake (`#172 <https://github.com/ludwekin/robot_toolbox/issues/172>`_)
 * Add bisection option when checking collisions along path and optimize RRT visualization (`#164 <https://github.com/ludwekin/robot_toolbox/issues/164>`_)
 * Add scene methods to get joint limit vectors (`#162 <https://github.com/ludwekin/robot_toolbox/issues/162>`_)
 * Validate subgroup parsing order issues in SRDF (`#157 <https://github.com/ludwekin/robot_toolbox/issues/157>`_)
-* Fix position limits oink constraint for models with continuous joints (`#147 <https://github.com/ludwekin/robot_toolbox/issues/147>`_)
+* Fix position limits optik constraint for models with continuous joints (`#147 <https://github.com/ludwekin/robot_toolbox/issues/147>`_)
 * Contributors: Cihat Kurtuluş Altıparmak, Rafael A. Rojas, Sebastian Castro
 
 0.2.0 (2026-02-16)

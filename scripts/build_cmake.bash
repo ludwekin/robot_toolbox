@@ -36,8 +36,8 @@ export CMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}:${PWD}/install/
 
 build_project robot_toolbox_example_models
 build_project robot_toolbox
-build_project robot_toolbox_simple_ik
-build_project robot_toolbox_oink
+build_project robot_toolbox_dls_ik
+build_project robot_toolbox_optik
 build_project robot_toolbox_toppra
 build_project robot_toolbox_rrt
 build_project robot_toolbox_cartesian_planning

@@ -1,7 +1,7 @@
 #pragma once
 
 #include <Eigen/Dense>
-#include <robot_toolbox_oink/optimal_ik.hpp>
+#include <robot_toolbox_optik/optik.hpp>
 
 namespace robot_toolbox {
 
@@ -27,14 +27,14 @@ namespace robot_toolbox {
 /// G = identity (one constraint row per group velocity DOF).
 struct AccelerationLimit : public Constraints {
   /// @brief Constructor with dimension validation.
-  /// @param oink The Oink solver this constraint will be used with (provides num_variables and
+  /// @param optik The Optik solver this constraint will be used with (provides num_variables and
   ///        v_indices for selecting the correct joints from the full model).
   /// @param dt Control timestep used to convert acceleration to displacement (seconds).
   /// @param a_max Maximum acceleration vector for each group joint (rad/s² or m/s²).
-  ///        Size must equal oink.num_variables. Entries must be non-negative; use infinity to
+  ///        Size must equal optik.num_variables. Entries must be non-negative; use infinity to
   ///        leave a joint unconstrained.
   /// @throws std::invalid_argument if dt <= 0, a_max size mismatches, or any entry is negative.
-  AccelerationLimit(const Oink& oink, double dt, const Eigen::VectorXd& a_max);
+  AccelerationLimit(const Optik& optik, double dt, const Eigen::VectorXd& a_max);
 
   /// @brief Record the velocity applied on the previous IK step.
   ///
@@ -42,7 +42,7 @@ struct AccelerationLimit : public Constraints {
   /// per control step (before solving) with the velocity that was just integrated. The constraint
   /// timestep `dt` is reused to form the previous displacement: Δq_prev = v_prev * dt.
   ///
-  /// @param v_prev Latest integrated group velocity (size oink.num_variables).
+  /// @param v_prev Latest integrated group velocity (size optik.num_variables).
   /// @throws std::invalid_argument if v_prev size mismatches.
   void setLastVelocity(const Eigen::VectorXd& v_prev);
 

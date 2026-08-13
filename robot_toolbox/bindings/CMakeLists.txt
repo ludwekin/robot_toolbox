@@ -105,6 +105,25 @@ target_link_libraries(_filters_ext PRIVATE
   filters
 )
 
+# Compile the control extension module (the `control` C++ sources are part of
+# the core `robot_toolbox` library, so no cross-package import is needed at
+# runtime).
+nanobind_add_module(
+  _control_ext
+  STABLE_ABI
+  NB_STATIC
+  src/impedance_controller_ext.cpp
+  src/impedance_controller.cpp
+)
+target_include_directories(_control_ext PRIVATE
+  ${CMAKE_CURRENT_SOURCE_DIR}/include
+)
+target_compile_definitions(_control_ext PRIVATE ROBOT_TOOLBOX_VERSION="${PROJECT_VERSION}")
+set_property(TARGET _control_ext PROPERTY CXX_STANDARD 20)
+target_link_libraries(_control_ext PRIVATE
+  robot_toolbox
+)
+
 # Ensure the extension can find workspace dylibs via @rpath on macOS, as it seems that
 # SIP will strip DYLD_LIBRARY_PATH from subprocesses, which will break stub generation.
 if(APPLE)
@@ -122,10 +141,18 @@ if(APPLE)
   set_target_properties(_filters_ext PROPERTIES
     INSTALL_RPATH "@loader_path/${_ext_to_lib_filters}"
   )
+  file(RELATIVE_PATH _ext_to_lib_control
+    "${CMAKE_INSTALL_PREFIX}/${PYTHON_DESTINATION}/robot_toolbox/control"
+    "${CMAKE_INSTALL_PREFIX}/lib"
+  )
+  set_target_properties(_control_ext PROPERTIES
+    INSTALL_RPATH "@loader_path/${_ext_to_lib_control}"
+  )
 endif()
 
 install(TARGETS _core_ext LIBRARY DESTINATION "${PYTHON_DESTINATION}/robot_toolbox/core")
 install(TARGETS _filters_ext LIBRARY DESTINATION "${PYTHON_DESTINATION}/robot_toolbox/filters")
+install(TARGETS _control_ext LIBRARY DESTINATION "${PYTHON_DESTINATION}/robot_toolbox/control")
 
 # Generate Python type stubs (.pyi) for the compiled extensions. They are
 # written into the source tree (python/robot_toolbox/<sub>/) so they are versioned
@@ -162,6 +189,14 @@ if(GENERATE_PYTHON_STUBS AND COMMAND nanobind_add_stub)
     MARKER_FILE "${CMAKE_CURRENT_SOURCE_DIR}/python/robot_toolbox/filters/py.typed"
     PYTHON_PATH "$<TARGET_FILE_DIR:_filters_ext>"
     DEPENDS _filters_ext
+  )
+  nanobind_add_stub(
+    _control_ext_stub
+    MODULE _control_ext
+    OUTPUT "${CMAKE_CURRENT_SOURCE_DIR}/python/robot_toolbox/control/_control_ext.pyi"
+    MARKER_FILE "${CMAKE_CURRENT_SOURCE_DIR}/python/robot_toolbox/control/py.typed"
+    PYTHON_PATH "$<TARGET_FILE_DIR:_control_ext>"
+    DEPENDS _control_ext
   )
 endif()
 

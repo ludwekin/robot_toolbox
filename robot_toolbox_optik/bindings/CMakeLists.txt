@@ -1,8 +1,8 @@
-# Python bindings for the robot_toolbox_oink package (the `robot_toolbox.optimal_ik`
+# Python bindings for the robot_toolbox_optik package (the `robot_toolbox.optik`
 # Python module).
 #
 # Added via `add_subdirectory(bindings)` from the parent CMakeLists.txt when
-# BUILD_PYTHON_BINDINGS is ON. The robot_toolbox_oink target and the
+# BUILD_PYTHON_BINDINGS is ON. The robot_toolbox_optik target and the
 # robot_toolbox::robot_toolbox import target are already available from the parent
 # configure.
 #
@@ -27,19 +27,19 @@ execute_process(
 find_package(nanobind CONFIG REQUIRED)
 
 nanobind_add_module(
-  _optimal_ik_ext
+  _optik_ext
   STABLE_ABI
   NB_STATIC
-  src/optimal_ik_ext.cpp
-  src/optimal_ik.cpp
+  src/optik_ext.cpp
+  src/optik.cpp
 )
-target_include_directories(_optimal_ik_ext PRIVATE
+target_include_directories(_optik_ext PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
-target_compile_definitions(_optimal_ik_ext PRIVATE ROBOT_TOOLBOX_VERSION="${PROJECT_VERSION}")
-set_property(TARGET _optimal_ik_ext PROPERTY CXX_STANDARD 20)
-target_link_libraries(_optimal_ik_ext PRIVATE
-  robot_toolbox_oink
+target_compile_definitions(_optik_ext PRIVATE ROBOT_TOOLBOX_VERSION="${PROJECT_VERSION}")
+set_property(TARGET _optik_ext PROPERTY CXX_STANDARD 20)
+target_link_libraries(_optik_ext PRIVATE
+  robot_toolbox_optik
   robot_toolbox::robot_toolbox
 )
 
@@ -72,16 +72,16 @@ endif()
 # SIP will strip DYLD_LIBRARY_PATH from subprocesses, which will break stub generation.
 if(APPLE)
   file(RELATIVE_PATH _ext_to_lib
-    "${CMAKE_INSTALL_PREFIX}/${PYTHON_DESTINATION}/robot_toolbox/optimal_ik"
+    "${CMAKE_INSTALL_PREFIX}/${PYTHON_DESTINATION}/robot_toolbox/optik"
     "${CMAKE_INSTALL_PREFIX}/lib"
   )
-  set_target_properties(_optimal_ik_ext PROPERTIES
+  set_target_properties(_optik_ext PROPERTIES
     INSTALL_RPATH "@loader_path/${_ext_to_lib}"
   )
 endif()
 
-install(TARGETS _optimal_ik_ext
-  LIBRARY DESTINATION "${PYTHON_DESTINATION}/robot_toolbox/optimal_ik")
+install(TARGETS _optik_ext
+  LIBRARY DESTINATION "${PYTHON_DESTINATION}/robot_toolbox/optik")
 
 # Generate Python type stubs (.pyi) into the source tree so they are versioned
 # and shipped by the python install below. Stub generation imports the module,
@@ -104,12 +104,12 @@ if(GENERATE_PYTHON_STUBS AND NOT COMMAND nanobind_add_stub)
 endif()
 if(GENERATE_PYTHON_STUBS AND COMMAND nanobind_add_stub)
   nanobind_add_stub(
-    _optimal_ik_ext_stub
-    MODULE _optimal_ik_ext
-    OUTPUT "${CMAKE_CURRENT_SOURCE_DIR}/python/robot_toolbox/optimal_ik/_optimal_ik_ext.pyi"
-    MARKER_FILE "${CMAKE_CURRENT_SOURCE_DIR}/python/robot_toolbox/optimal_ik/py.typed"
-    PYTHON_PATH "$<TARGET_FILE_DIR:_optimal_ik_ext>"
-    DEPENDS _optimal_ik_ext
+    _optik_ext_stub
+    MODULE _optik_ext
+    OUTPUT "${CMAKE_CURRENT_SOURCE_DIR}/python/robot_toolbox/optik/_optik_ext.pyi"
+    MARKER_FILE "${CMAKE_CURRENT_SOURCE_DIR}/python/robot_toolbox/optik/py.typed"
+    PYTHON_PATH "$<TARGET_FILE_DIR:_optik_ext>"
+    DEPENDS _optik_ext
   )
 endif()
 

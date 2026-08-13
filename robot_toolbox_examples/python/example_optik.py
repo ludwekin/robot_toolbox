@@ -10,17 +10,17 @@ import numpy as np
 import pinocchio as pin
 from pinocchio.visualize import ViserVisualizer
 
-from common import get_model_data
+from common import get_model_data, ASSETS_DIR
 from robot_toolbox.filters import SE3LowPassFilter
 from robot_toolbox.core import Scene, CartesianConfiguration
 from robot_toolbox.example_models import get_package_share_dir
-from robot_toolbox.optimal_ik import (
+from robot_toolbox.optik import (
     AccelerationLimit,
     ConfigurationTask,
     ConfigurationTaskOptions,
     FrameTask,
     FrameTaskOptions,
-    Oink,
+    Optik,
     PositionLimit,
     SelfCollisionBarrier,
     SelfCollisionBarrierOptions,
@@ -76,7 +76,10 @@ def main(
         print(f"Invalid model requested: {model}")
         sys.exit(1)
 
-    package_paths = [get_package_share_dir()]
+    package_paths = [get_package_share_dir(), str(ASSETS_DIR)]
+    # Also add the model's URDF directory so relative mesh paths (e.g. "../meshes/...")
+    # in non-installed models resolve correctly.
+    package_paths.append(str(model_data.urdf_path.parent))
 
     # Pre-process with xacro. This is not necessary for raw URDFs.
     urdf_xml = xacro.process_file(model_data.urdf_path).toxml()
@@ -84,12 +87,18 @@ def main(
 
     # Specify argument names to distinguish overloaded Scene constructors from python.
     scene = Scene(
-        "oink_scene",
+        "optik_scene",
         urdf=urdf_xml,
         srdf=srdf_xml,
         package_paths=package_paths,
         yaml_config_path=model_data.yaml_config_path,
     )
+
+    # Add environment obstacles to the scene (e.g. table/ground plane).
+    # These become part of the scene's collision model and are checked by
+    # the SelfCollisionBarrier when --self_collision_num_pairs > 0.
+    for obstacle in model_data.obstacles:
+        obstacle.addToScene(scene)
 
     # Print joint information
     print(f"\n=== Model: {model} ===")
@@ -114,12 +123,16 @@ def main(
         model_pin, urdf_xml, pin.GeometryType.VISUAL, package_dirs=package_paths
     )
 
+    # Add environment obstacles to the Pinocchio geometry models for visualization.
+    for obstacle in model_data.obstacles:
+        obstacle.addToPinocchioModels(model_pin, collision_model, visual_model)
+
     viz = ViserVisualizer(model_pin, collision_model, visual_model)
     viz.initViewer(open=True, loadModel=True, host=host, port=port)
 
-    # Set up the Oink solver
-    oink = Oink(scene, model_data.default_joint_group)
-    num_variables = len(oink.v_indices)
+    # Set up the Optik solver
+    optik = Optik(scene, model_data.default_joint_group)
+    num_variables = len(optik.v_indices)
     print(f"\nConfiguration space dimension (nq): {len(q_full)}")
     print(f"Velocity space dimension (nv): {num_variables}")
 
@@ -130,13 +143,13 @@ def main(
     dt = 1.0 / control_freq
 
     # Create position limit constraint
-    position_limit = PositionLimit(oink, gain=1.0)
+    position_limit = PositionLimit(optik, gain=1.0)
 
     # Create velocity limit constraint
     v_max = np.hstack(
         [scene.getJointInfo(name).limits.max_velocity for name in joint_names]
     )
-    velocity_limit = VelocityLimit(oink, dt, v_max)
+    velocity_limit = VelocityLimit(optik, dt, v_max)
 
     constraints = [position_limit, velocity_limit]
 
@@ -144,7 +157,7 @@ def main(
         a_max = np.hstack(
             [scene.getJointInfo(name).limits.max_acceleration for name in joint_names]
         )
-        accel_limit = AccelerationLimit(oink, dt, a_max)
+        accel_limit = AccelerationLimit(optik, dt, a_max)
         constraints.append(accel_limit)
 
     # Self-collision barrier: keep every collision pair in the model at least
@@ -154,7 +167,7 @@ def main(
             f"Self-collision barrier enabled with {self_collision_num_pairs} collision pair(s)."
         )
         self_collision_barrier = SelfCollisionBarrier(
-            oink,
+            optik,
             scene,
             dt=dt,
             options=SelfCollisionBarrierOptions(
@@ -190,7 +203,7 @@ def main(
     joint_weights = np.full(num_variables, 0.05)
     config_options = ConfigurationTaskOptions(task_gain=1.0, lm_damping=0.0, priority=2)
     config_task = ConfigurationTask(
-        oink, q_canonical[oink.q_indices], joint_weights, config_options
+        optik, q_canonical[optik.q_indices], joint_weights, config_options
     )
 
     # Task parameters
@@ -209,7 +222,7 @@ def main(
         goal.base_frame = model_data.base_link
         goal.tip_frame = name
 
-        frame_task = FrameTask(oink, scene, goal, task_options)
+        frame_task = FrameTask(optik, scene, goal, task_options)
         frame_tasks.append(frame_task)
 
         # Create an interactive marker
@@ -304,7 +317,7 @@ def main(
                     # Solve IK for one step with constraints (and the self-collision
                     # barrier when the model has collision pairs).
                     try:
-                        oink.solveIk(
+                        optik.solveIk(
                             scene, tasks, constraints, barriers, delta_q, regularization
                         )
                     except RuntimeError as e:
@@ -312,12 +325,15 @@ def main(
                         print(f"Warning: IK solver failed: {e}, using zero delta_q")
 
                     # Integrate: delta_q is a displacement (already limited by VelocityLimit)
-                    delta_q_full[oink.v_indices] = delta_q
+                    delta_q_full[optik.v_indices] = delta_q
 
                     # Validate barrier feasibility post-solve and zero delta_q on violation.
+                    # A non-zero tolerance accounts for linearization error in the QP
+                    # barrier prediction (the actual distance after integration can be
+                    # slightly different from the linearized prediction).
                     if barriers:
-                        oink.enforceBarriers(
-                            scene, barriers, delta_q_full, tolerance=0.0
+                        optik.enforceBarriers(
+                            scene, barriers, delta_q_full, tolerance=0.01
                         )
 
                     q_current = scene.integrate(q_current, delta_q_full)

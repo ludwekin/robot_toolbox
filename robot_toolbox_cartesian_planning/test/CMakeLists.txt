@@ -8,7 +8,7 @@ target_link_libraries(
   test_cartesian_path_planner
   robot_toolbox_cartesian_planning
   robot_toolbox::robot_toolbox
-  robot_toolbox_oink::robot_toolbox_oink
+  robot_toolbox_optik::robot_toolbox_optik
   robot_toolbox_toppra::robot_toolbox_toppra
   robot_toolbox_example_models::robot_toolbox_example_models
   GTest::gtest_main

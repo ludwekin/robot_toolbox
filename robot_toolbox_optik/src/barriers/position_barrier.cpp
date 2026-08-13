@@ -1,8 +1,8 @@
-#include <robot_toolbox_oink/barriers/position_barrier.hpp>
+#include <robot_toolbox_optik/barriers/position_barrier.hpp>
 
 #include <array>
 #include <limits>
-#include <robot_toolbox_oink/optimal_ik.hpp>
+#include <robot_toolbox_optik/optik.hpp>
 #include <string_view>
 
 #include <pinocchio/algorithm/frames.hpp>
@@ -15,13 +15,13 @@ namespace {
 constexpr std::array<std::string_view, 3> kAxisNames = {"x", "y", "z"};
 }  // namespace
 
-PositionBarrier::PositionBarrier(const Oink& oink, const Scene& scene,
+PositionBarrier::PositionBarrier(const Optik& optik, const Scene& scene,
                                  const std::string& frame_name, const Eigen::Vector3d& p_min,
                                  const Eigen::Vector3d& p_max, double dt,
                                  const ConstraintAxisSelection& axis_selection, double gain,
                                  double safe_displacement_gain, double safety_margin)
     : Barrier(gain, dt, safe_displacement_gain, safety_margin), frame_name(frame_name),
-      axis_selection(axis_selection), p_min(p_min), p_max(p_max), v_indices(oink.v_indices) {
+      axis_selection(axis_selection), p_min(p_min), p_max(p_max), v_indices(optik.v_indices) {
   // Resolve frame_id eagerly
   const auto maybe_frame_id = scene.getFrameId(frame_name);
   if (!maybe_frame_id) {
@@ -61,7 +61,7 @@ PositionBarrier::PositionBarrier(const Oink& oink, const Scene& scene,
     if (std::isfinite(p_max[2]))
       ++num_barriers;
   }
-  initializeStorage(num_barriers, oink.num_variables);
+  initializeStorage(num_barriers, optik.num_variables);
   full_jacobian = Eigen::MatrixXd::Zero(6, scene.getModel().nv);
 }
 

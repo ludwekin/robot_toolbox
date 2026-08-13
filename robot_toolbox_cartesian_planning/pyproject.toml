@@ -1,5 +1,5 @@
 [build-system]
-requires = ["scikit-build-core >=0.10", "nanobind >=1.3.2", "robot-toolbox-core", "robot-toolbox-oink", "robot-toolbox-toppra"]
+requires = ["scikit-build-core >=0.10", "nanobind >=1.3.2", "robot-toolbox-core", "robot-toolbox-optik", "robot-toolbox-toppra"]
 build-backend = "scikit_build_core.build"
 
 [project]
@@ -14,7 +14,7 @@ authors = [
 classifiers = [
     "License :: OSI Approved :: MIT License",
 ]
-dependencies = ["robot-toolbox-core", "robot-toolbox-oink", "robot-toolbox-toppra"]
+dependencies = ["robot-toolbox-core", "robot-toolbox-optik", "robot-toolbox-toppra"]
 
 [project.urls]
 Homepage = "https://github.com/ludwekin/robot_toolbox"

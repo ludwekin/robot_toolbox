@@ -11,7 +11,7 @@
 #include <robot_toolbox/core/types.hpp>
 
 // Forward declaration of the ProxQP dense solver. The solver is a private implementation
-// detail of robot_toolbox_oink; consumers of this header never need the proxsuite headers.
+// detail of robot_toolbox_optik; consumers of this header never need the proxsuite headers.
 namespace proxsuite::proxqp::dense {
 template <typename T> struct QP;
 }  // namespace proxsuite::proxqp::dense
@@ -21,11 +21,11 @@ namespace robot_toolbox {
 /// @brief Infinity value used for unbounded QP constraint bounds.
 constexpr double kInfinity = std::numeric_limits<double>::infinity();
 
-/// @brief Solver settings for the Oink QP solver (ProxQP).
+/// @brief Solver settings for the Optik QP solver (ProxQP).
 ///
 /// This is a solver-agnostic subset of the underlying ProxQP settings. See
 /// https://simple-robotics.github.io/proxsuite/ for the semantics of the tolerances.
-struct OinkSettings {
+struct OptikSettings {
   /// Absolute stopping tolerance on the primal/dual residuals.
   double eps_abs = 1e-6;
   /// Relative stopping tolerance on the primal/dual residuals (0 disables it).
@@ -252,7 +252,7 @@ struct Barrier {
   ///
   /// This method allows post-solve validation by computing the actual barrier value
   /// at a candidate configuration q, independent of the linearized constraint used
-  /// in the QP. Used by Oink::enforceBarriers() to detect linearization errors.
+  /// in the QP. Used by Optik::enforceBarriers() to detect linearization errors.
   ///
   /// @param model Pinocchio model
   /// @param data Pinocchio data (will be modified by FK computation)
@@ -277,9 +277,9 @@ struct Barrier {
   Eigen::MatrixXd jacobian_container;  ///< J_h matrix (num_barriers x num_variables)
 };
 
-/// @brief Oink - Optimal Inverse Kinematics solver
-struct Oink {
-  /// @brief Constructs an Oink solver for a named joint group.
+/// @brief Optik - Optimal Inverse Kinematics solver
+struct Optik {
+  /// @brief Constructs an Optik solver for a named joint group.
   ///
   /// Resolves the group to its velocity indices and sizes all internal matrices
   /// to the group's velocity DOF count, which can be much smaller than model.nv
@@ -288,29 +288,29 @@ struct Oink {
   /// @param scene The scene used to resolve the group at construction time.
   /// @param group_name Joint group name. Pass an empty string for the full robot.
   /// @throws std::runtime_error if group_name is not found in the scene.
-  Oink(const Scene& scene, const std::string& group_name);
+  Optik(const Scene& scene, const std::string& group_name);
 
-  /// @brief Constructs an Oink solver for a named joint group with custom solver settings.
+  /// @brief Constructs an Optik solver for a named joint group with custom solver settings.
   ///
   /// @param scene The scene used to resolve the group at construction time.
   /// @param group_name Joint group name. Pass an empty string for the full robot.
   /// @param custom_settings Custom QP solver settings.
   /// @throws std::runtime_error if group_name is not found in the scene.
-  Oink(const Scene& scene, const std::string& group_name, const OinkSettings& custom_settings);
+  Optik(const Scene& scene, const std::string& group_name, const OptikSettings& custom_settings);
 
-  /// @brief Constructs an Oink solver for the full robot (all joints).
+  /// @brief Constructs an Optik solver for the full robot (all joints).
   ///
-  /// Equivalent to Oink(scene, "").
-  explicit Oink(const Scene& scene) : Oink(scene, "") {}
+  /// Equivalent to Optik(scene, "").
+  explicit Optik(const Scene& scene) : Optik(scene, "") {}
 
-  /// @brief Constructs an Oink solver for the full robot with custom solver settings.
+  /// @brief Constructs an Optik solver for the full robot with custom solver settings.
   ///
-  /// Equivalent to Oink(scene, "", custom_settings).
-  Oink(const Scene& scene, const OinkSettings& custom_settings)
-      : Oink(scene, "", custom_settings) {}
+  /// Equivalent to Optik(scene, "", custom_settings).
+  Optik(const Scene& scene, const OptikSettings& custom_settings)
+      : Optik(scene, "", custom_settings) {}
 
   /// Out-of-line destructor required because the ProxQP solver is only forward-declared here.
-  ~Oink();
+  ~Optik();
 
   /// @brief Solve inverse kinematics for tasks only
   ///
@@ -447,7 +447,7 @@ public:
   // QP solver (ProxQP dense backend). Reconstructed whenever the constraint row count
   // changes, since ProxQP fixes the problem dimensions at construction.
   std::unique_ptr<proxsuite::proxqp::dense::QP<double>> solver;
-  OinkSettings settings;
+  OptikSettings settings;
 
   // Problem dimensions
   int num_variables;

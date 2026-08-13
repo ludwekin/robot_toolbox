@@ -1,20 +1,20 @@
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-Changelog for package robot_toolbox_simple_ik
+Changelog for package robot_toolbox_dls_ik
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 0.5.1 (2026-07-13)
 ------------------
 * Make nanobind-dev and python3-dev build dependencies in package.xml (`#264 <https://github.com/ludwekin/robot_toolbox/issues/264>`_)
-* Fix SimpleIk return logic on timeout (`#261 <https://github.com/ludwekin/robot_toolbox/issues/261>`_)
+* Fix DlsIk return logic on timeout (`#261 <https://github.com/ludwekin/robot_toolbox/issues/261>`_)
 * Contributors: Sebastian Castro
 
 0.5.0 (2026-07-07)
 ------------------
-* Add unit tests for robot_toolbox_simple_ik package (`#257 <https://github.com/ludwekin/robot_toolbox/issues/257>`_)
+* Add unit tests for robot_toolbox_dls_ik package (`#257 <https://github.com/ludwekin/robot_toolbox/issues/257>`_)
 * Store list of link names in group info (`#253 <https://github.com/ludwekin/robot_toolbox/issues/253>`_)
 * Speed up collision checking and RRT (`#232 <https://github.com/ludwekin/robot_toolbox/issues/232>`_)
 * Fix the example IK python script (`#233 <https://github.com/ludwekin/robot_toolbox/issues/233>`_)
-* Minor improvements to SimpleIK and forward kinematics (`#231 <https://github.com/ludwekin/robot_toolbox/issues/231>`_)
+* Minor improvements to DlsIk and forward kinematics (`#231 <https://github.com/ludwekin/robot_toolbox/issues/231>`_)
 * Contributors: Erik Holum, Sebastian Castro
 
 0.4.0 (2026-06-02)

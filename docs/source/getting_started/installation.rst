@@ -48,7 +48,7 @@ For example, if you cloned the repo to a ``robot_toolbox`` subfolder:
 
     python robot_toolbox/robot_toolbox_examples/python/example_ik.py
 
-For each package in this repository, you can use conda to install either a C++ only library (e.g., ``librobot_toolbox-simple-ik``) or a library with Python bindings (e.g., ``robot_toolbox-simple-ik-python``).
+For each package in this repository, you can use conda to install either a C++ only library (e.g., ``librobot_toolbox-dls-ik``) or a library with Python bindings (e.g., ``robot_toolbox-dls-ik-python``).
 We also provide convenient metapackages (``librobot_toolbox-all`` and ``robot_toolbox-all-python``) containing all the libraries.
 
 ---

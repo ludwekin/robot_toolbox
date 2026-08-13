@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(robot_toolbox_oink VERSION 0.5.1)
+project(robot_toolbox_optik VERSION 0.5.1)
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "Clang" AND CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
   # clang-cl remaps plain -Wall to MSVC /Wall (clang's -Weverything); use the
@@ -14,7 +14,7 @@ if(WIN32)
   set(CMAKE_WINDOWS_EXPORT_ALL_SYMBOLS ON)
 endif()
 
-# Set a new oink specific build testing option since the fetched QP solver build
+# Set a new optik specific build testing option since the fetched QP solver build
 # can mess with the original.
 option(BUILD_TESTING "" ON)
 option(BUILD_TESTING_OINK "" ${BUILD_TESTING})
@@ -31,7 +31,7 @@ find_package(robot_toolbox REQUIRED)
 # issues with symlink installs.
 find_package(ament_cmake QUIET)
 
-# OInK uses ProxQP from proxsuite (header-only) as its QP solver.
+# Optik uses ProxQP from proxsuite (header-only) as its QP solver.
 find_package(proxsuite QUIET)
 
 if(proxsuite_FOUND)
@@ -63,8 +63,8 @@ else()
 endif()
 
 # Add libraries
-add_library(robot_toolbox_oink SHARED
-    src/optimal_ik.cpp
+add_library(robot_toolbox_optik SHARED
+    src/optik.cpp
     src/tasks/frame.cpp
     src/tasks/configuration.cpp
     src/constraints/position_limit.cpp
@@ -73,22 +73,22 @@ add_library(robot_toolbox_oink SHARED
     src/barriers/position_barrier.cpp
     src/barriers/self_collision_barrier.cpp
 )
-target_include_directories(robot_toolbox_oink PUBLIC
+target_include_directories(robot_toolbox_optik PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
     $<INSTALL_INTERFACE:include>
 )
-# proxsuite is linked PRIVATE: it is header-only and not part of robot_toolbox_oink's public
+# proxsuite is linked PRIVATE: it is header-only and not part of robot_toolbox_optik's public
 # headers, so it must not leak into the exported link interface.
-target_link_libraries(robot_toolbox_oink
+target_link_libraries(robot_toolbox_optik
     PUBLIC robot_toolbox::robot_toolbox
     PRIVATE proxsuite::proxsuite
 )
-set_property(TARGET robot_toolbox_oink PROPERTY CXX_STANDARD 20)
+set_property(TARGET robot_toolbox_optik PROPERTY CXX_STANDARD 20)
 
 install(
   TARGETS
-  robot_toolbox_oink
-  EXPORT robot_toolbox_oink-targets
+  robot_toolbox_optik
+  EXPORT robot_toolbox_optik-targets
   LIBRARY DESTINATION lib
   INCLUDES DESTINATION include
 )
@@ -98,40 +98,40 @@ install(DIRECTORY include/ DESTINATION include)
 
 # Generate the package configuration file
 configure_file(
-    "cmake/robot_toolbox_oinkConfig.cmake.in"
-    "${CMAKE_CURRENT_BINARY_DIR}/robot_toolbox_oinkConfig.cmake"
+    "cmake/robot_toolbox_optikConfig.cmake.in"
+    "${CMAKE_CURRENT_BINARY_DIR}/robot_toolbox_optikConfig.cmake"
     @ONLY
 )
 
 # Create and install the configuration files
 include(CMakePackageConfigHelpers)
 configure_package_config_file(
-    cmake/robot_toolbox_oinkConfig.cmake.in
-    ${CMAKE_CURRENT_BINARY_DIR}/robot_toolbox_oinkConfig.cmake
-    INSTALL_DESTINATION lib/cmake/robot_toolbox_oink
+    cmake/robot_toolbox_optikConfig.cmake.in
+    ${CMAKE_CURRENT_BINARY_DIR}/robot_toolbox_optikConfig.cmake
+    INSTALL_DESTINATION lib/cmake/robot_toolbox_optik
 )
 write_basic_package_version_file(
-    ${CMAKE_CURRENT_BINARY_DIR}/robot_toolbox_oinkConfigVersion.cmake
+    ${CMAKE_CURRENT_BINARY_DIR}/robot_toolbox_optikConfigVersion.cmake
     VERSION ${PROJECT_VERSION}
     COMPATIBILITY AnyNewerVersion
 )
 install(
     FILES
-        "${CMAKE_CURRENT_BINARY_DIR}/robot_toolbox_oinkConfig.cmake"
-        "${CMAKE_CURRENT_BINARY_DIR}/robot_toolbox_oinkConfigVersion.cmake"
+        "${CMAKE_CURRENT_BINARY_DIR}/robot_toolbox_optikConfig.cmake"
+        "${CMAKE_CURRENT_BINARY_DIR}/robot_toolbox_optikConfigVersion.cmake"
     DESTINATION
-        "lib/cmake/robot_toolbox_oink"
+        "lib/cmake/robot_toolbox_optik"
 )
 
 # Install the headers and targets
 install(DIRECTORY
-            include/robot_toolbox_oink
+            include/robot_toolbox_optik
         DESTINATION lib/cmake/)
 
-install(EXPORT robot_toolbox_oink-targets
-        FILE robot_toolbox_oinkTargets.cmake
-        NAMESPACE robot_toolbox_oink::
-        DESTINATION lib/cmake/robot_toolbox_oink)
+install(EXPORT robot_toolbox_optik-targets
+        FILE robot_toolbox_optikTargets.cmake
+        NAMESPACE robot_toolbox_optik::
+        DESTINATION lib/cmake/robot_toolbox_optik)
 
 # Add the unit tests, if enabled.
 if (BUILD_TESTING_OINK)
@@ -141,7 +141,7 @@ endif()
 
 # Build the Python bindings by default (for the scikit-build wheel, colcon, and pixi).
 # Override with -DBUILD_PYTHON_BINDINGS=OFF for a pure C++ build.
-option(BUILD_PYTHON_BINDINGS "Build the robot_toolbox_oink Python bindings" ON)
+option(BUILD_PYTHON_BINDINGS "Build the robot_toolbox_optik Python bindings" ON)
 if(BUILD_PYTHON_BINDINGS)
   add_subdirectory(bindings)
 endif()

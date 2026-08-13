@@ -10,8 +10,8 @@ SCRIPT_DIR=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )
 PACKAGES=(
     robot_toolbox
     robot_toolbox_rrt
-    robot_toolbox_simple_ik
-    robot_toolbox_oink
+    robot_toolbox_dls_ik
+    robot_toolbox_optik
     robot_toolbox_toppra
     robot_toolbox_cartesian_planning
 )

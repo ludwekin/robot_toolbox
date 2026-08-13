@@ -13,7 +13,7 @@ add_executable(example_ik example_ik.cpp)
 target_link_libraries(example_ik
     robot_toolbox::robot_toolbox
     robot_toolbox_example_models::robot_toolbox_example_models
-    robot_toolbox_simple_ik::robot_toolbox_simple_ik
+    robot_toolbox_dls_ik::robot_toolbox_dls_ik
 )
 set_property(TARGET example_ik PROPERTY CXX_STANDARD 20)
 target_include_directories(example_ik PRIVATE
@@ -21,14 +21,14 @@ target_include_directories(example_ik PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}
 )
 
-add_executable(example_oink example_oink.cpp)
-target_link_libraries(example_oink
+add_executable(example_optik example_optik.cpp)
+target_link_libraries(example_optik
     robot_toolbox::robot_toolbox
     robot_toolbox_example_models::robot_toolbox_example_models
-    robot_toolbox_oink::robot_toolbox_oink
+    robot_toolbox_optik::robot_toolbox_optik
 )
-set_property(TARGET example_oink PROPERTY CXX_STANDARD 20)
-target_include_directories(example_oink PRIVATE
+set_property(TARGET example_optik PROPERTY CXX_STANDARD 20)
+target_include_directories(example_optik PRIVATE
     ${CMAKE_CURRENT_BINARY_DIR}
     ${CMAKE_CURRENT_SOURCE_DIR}
 )
@@ -62,7 +62,7 @@ install(
   TARGETS
     example_scene
     example_ik
-    example_oink
+    example_optik
     example_rrt
     example_cartesian_planning
     DESTINATION lib/robot_toolbox_examples

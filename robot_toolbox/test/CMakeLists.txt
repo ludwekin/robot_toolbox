@@ -46,6 +46,15 @@ target_link_libraries(
   GTest::gtest_main
 )
 
+add_executable(test_impedance_controller test_impedance_controller.cpp)
+set_property(TARGET test_impedance_controller PROPERTY CXX_STANDARD 20)
+target_link_libraries(
+  test_impedance_controller
+  robot_toolbox
+  GTest::gtest_main
+  robot_toolbox_example_models::robot_toolbox_example_models
+)
+
 add_executable(test_urdf_extended_limits test_urdf_extended_limits.cpp)
 set_property(TARGET test_urdf_extended_limits PROPERTY CXX_STANDARD 20)
 target_link_libraries(
@@ -64,6 +73,7 @@ if ( ament_cmake_gtest_FOUND )
     ament_add_gtest_test(test_joints)
     ament_add_gtest_test(test_path_utils)
     ament_add_gtest_test(test_se3_low_pass_filter)
+    ament_add_gtest_test(test_impedance_controller)
     ament_add_gtest_test(test_urdf_extended_limits)
 else()
     include(GoogleTest)
@@ -72,5 +82,6 @@ else()
     gtest_add_tests(TARGET test_joints)
     gtest_add_tests(TARGET test_path_utils)
     gtest_add_tests(TARGET test_se3_low_pass_filter)
+    gtest_add_tests(TARGET test_impedance_controller)
     gtest_add_tests(TARGET test_urdf_extended_limits)
 endif()

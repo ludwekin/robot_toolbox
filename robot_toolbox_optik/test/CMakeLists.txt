@@ -1,13 +1,13 @@
 find_package(GTest REQUIRED)
 find_package(robot_toolbox_example_models REQUIRED)
 
-# Build Oink integration tests
-add_executable(test_oink test_oink.cpp)
-set_property(TARGET test_oink PROPERTY CXX_STANDARD 20)
+# Build Optik integration tests
+add_executable(test_optik test_optik.cpp)
+set_property(TARGET test_optik PROPERTY CXX_STANDARD 20)
 target_link_libraries(
-  test_oink
+  test_optik
   robot_toolbox::robot_toolbox
-  robot_toolbox_oink
+  robot_toolbox_optik
   GTest::gmock_main
   GTest::gtest_main
   robot_toolbox_example_models::robot_toolbox_example_models
@@ -19,7 +19,7 @@ set_property(TARGET test_frame_task PROPERTY CXX_STANDARD 20)
 target_link_libraries(
   test_frame_task
   robot_toolbox::robot_toolbox
-  robot_toolbox_oink
+  robot_toolbox_optik
   GTest::gmock_main
   GTest::gtest_main
   robot_toolbox_example_models::robot_toolbox_example_models
@@ -31,7 +31,7 @@ set_property(TARGET test_configuration_task PROPERTY CXX_STANDARD 20)
 target_link_libraries(
   test_configuration_task
   robot_toolbox::robot_toolbox
-  robot_toolbox_oink
+  robot_toolbox_optik
   GTest::gmock_main
   GTest::gtest_main
   robot_toolbox_example_models::robot_toolbox_example_models
@@ -43,7 +43,7 @@ set_property(TARGET test_velocity_limit PROPERTY CXX_STANDARD 20)
 target_link_libraries(
   test_velocity_limit
   robot_toolbox::robot_toolbox
-  robot_toolbox_oink
+  robot_toolbox_optik
   GTest::gmock_main
   GTest::gtest_main
   robot_toolbox_example_models::robot_toolbox_example_models
@@ -55,7 +55,7 @@ set_property(TARGET test_position_limit PROPERTY CXX_STANDARD 20)
 target_link_libraries(
   test_position_limit
   robot_toolbox::robot_toolbox
-  robot_toolbox_oink
+  robot_toolbox_optik
   GTest::gmock_main
   GTest::gtest_main
   robot_toolbox_example_models::robot_toolbox_example_models
@@ -67,7 +67,7 @@ set_property(TARGET test_acceleration_limit PROPERTY CXX_STANDARD 20)
 target_link_libraries(
   test_acceleration_limit
   robot_toolbox::robot_toolbox
-  robot_toolbox_oink
+  robot_toolbox_optik
   GTest::gmock_main
   GTest::gtest_main
   robot_toolbox_example_models::robot_toolbox_example_models
@@ -79,7 +79,7 @@ set_property(TARGET test_position_barrier PROPERTY CXX_STANDARD 20)
 target_link_libraries(
   test_position_barrier
   robot_toolbox::robot_toolbox
-  robot_toolbox_oink
+  robot_toolbox_optik
   GTest::gmock_main
   GTest::gtest_main
   robot_toolbox_example_models::robot_toolbox_example_models
@@ -91,7 +91,7 @@ set_property(TARGET test_self_collision_barrier PROPERTY CXX_STANDARD 20)
 target_link_libraries(
   test_self_collision_barrier
   robot_toolbox::robot_toolbox
-  robot_toolbox_oink
+  robot_toolbox_optik
   GTest::gmock_main
   GTest::gtest_main
   robot_toolbox_example_models::robot_toolbox_example_models
@@ -100,7 +100,7 @@ target_link_libraries(
 # If ament_gtest is detected, make the tests visible in ROS 2.
 find_package(ament_cmake_gtest QUIET)
 if ( ament_cmake_gtest_FOUND )
-    ament_add_gtest_test(test_oink)
+    ament_add_gtest_test(test_optik)
     ament_add_gtest_test(test_frame_task)
     ament_add_gtest_test(test_configuration_task)
     ament_add_gtest_test(test_velocity_limit)
@@ -110,7 +110,7 @@ if ( ament_cmake_gtest_FOUND )
     ament_add_gtest_test(test_self_collision_barrier)
 else()
     include(GoogleTest)
-    gtest_add_tests(TARGET test_oink)
+    gtest_add_tests(TARGET test_optik)
     gtest_add_tests(TARGET test_frame_task)
     gtest_add_tests(TARGET test_configuration_task)
     gtest_add_tests(TARGET test_position_limit)

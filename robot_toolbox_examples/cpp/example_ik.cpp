@@ -4,7 +4,7 @@
 
 #include <robot_toolbox/core/scene.hpp>
 #include <robot_toolbox_example_models/resources.hpp>
-#include <robot_toolbox_simple_ik/simple_ik.hpp>
+#include <robot_toolbox_dls_ik/dls_ik.hpp>
 
 using namespace robot_toolbox;
 
@@ -19,13 +19,13 @@ int main(int /*argc*/, char* /*argv*/[]) {
   auto scene = std::make_shared<Scene>("example_ik_scene", urdf_path, srdf_path, package_paths);
 
   // Set up and solve IK
-  SimpleIkOptions options;
+  DlsIkOptions options;
   options.group_name = "arm";
   options.step_size = 0.25;
   options.max_linear_error_norm = 0.001;
   options.max_angular_error_norm = 0.001;
   options.check_collisions = true;
-  auto ik_solver = SimpleIk(scene, options);
+  auto ik_solver = DlsIk(scene, options);
 
   auto model = scene->getModel();
   auto q_tgt = pinocchio::neutral(model);

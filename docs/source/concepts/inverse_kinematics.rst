@@ -3,15 +3,15 @@ Inverse Kinematics
 
 Robot_Toolbox provides two inverse kinematics solvers: a simple Jacobian-based solver and an optimal solver based on quadratic programming.
 
-SimpleIK: Jacobian-Based Solver
+DlsIk: Jacobian-Based Solver
 --------------------------------
 
-SimpleIK is a lightweight inverse kinematics solver using the damped least squares (DLS) method, also known as the Levenberg-Marquardt algorithm.
+DlsIk is a lightweight inverse kinematics solver using the damped least squares (DLS) method, also known as the Levenberg-Marquardt algorithm.
 
 Algorithm
 ^^^^^^^^^
 
-At each iteration, SimpleIK computes joint velocities that minimize the Cartesian error:
+At each iteration, DlsIk computes joint velocities that minimize the Cartesian error:
 
 .. math::
 
@@ -71,19 +71,19 @@ Usage Example
 
    import numpy as np
    from robot_toolbox.core import Scene, JointConfiguration, CartesianConfiguration
-   from robot_toolbox.simple_ik import SimpleIkOptions, SimpleIk
+   from robot_toolbox.dls_ik import DlsIkOptions, DlsIk
 
    # Setup
    scene = Scene("robot", urdf_path, srdf_path, package_paths)
 
-   options = SimpleIkOptions(
+   options = DlsIkOptions(
        group_name="arm",
        step_size=0.25,
        max_linear_error_norm=0.001,
        max_angular_error_norm=0.001,
        check_collisions=True
    )
-   ik_solver = SimpleIk(scene, options)
+   ik_solver = DlsIk(scene, options)
 
    # Define goal
    goal = CartesianConfiguration()
@@ -98,17 +98,17 @@ Usage Example
 
    success = ik_solver.solveIk(goal, start, solution)
 
-.. _oink-solver:
+.. _optik-solver:
 
-OInK: Optimal Inverse Kinematics
+Optik: Optimal Inverse Kinematics
 ---------------------------------
 
-The OInK solver uses Quadratic Programming (QP) to compute joint displacements that achieve multiple objectives while respecting constraints and safety barriers.
+The Optik solver uses Quadratic Programming (QP) to compute joint displacements that achieve multiple objectives while respecting constraints and safety barriers.
 
 QP Problem Formulation
 ^^^^^^^^^^^^^^^^^^^^^^
 
-OInK solves the following QP at each control step:
+Optik solves the following QP at each control step:
 
 .. math::
 
@@ -506,10 +506,10 @@ This has :math:`O(\|\Delta q\|^2)` error. Near boundaries with large commands, t
 .. code-block:: cpp
 
    // After solving QP
-   oink.solveIk(tasks, constraints, barriers, scene, delta_q);
+   optik.solveIk(tasks, constraints, barriers, scene, delta_q);
 
    // Validate using FK: if h(q + delta_q) < -tolerance, set delta_q = 0
-   oink.enforceBarriers(barriers, scene, delta_q, tolerance);
+   optik.enforceBarriers(barriers, scene, delta_q, tolerance);
 
 Implementation Notes
 ^^^^^^^^^^^^^^^^^^^^
@@ -524,13 +524,13 @@ Numerical Properties
 Solver
 """"""
 
-OInK uses `ProxQP <https://github.com/Simple-Robotics/proxsuite>`_ (dense backend) with:
+Optik uses `ProxQP <https://github.com/Simple-Robotics/proxsuite>`_ (dense backend) with:
 
 - Dense accumulation of :math:`H` and :math:`c` (no sparse conversion needed)
 - Warm-starting between iterations with the previous solution
 - Workspace caching for constraints
 - Closest-feasible solving when the QP is primal-infeasible (see
-  ``OinkSettings.primal_infeasibility_solving``), so a violated barrier conflicting with
+  ``OptikSettings.primal_infeasibility_solving``), so a violated barrier conflicting with
   velocity limits degrades gracefully instead of failing the solve
 
 Usage Example
@@ -540,18 +540,18 @@ Usage Example
 
    import numpy as np
    from robot_toolbox.core import Scene, CartesianConfiguration
-   from robot_toolbox.optimal_ik import (
+   from robot_toolbox.optik import (
        AccelerationLimit,
        ConfigurationTask, ConfigurationTaskOptions,
        FrameTask, FrameTaskOptions,
-       Oink, PositionLimit, VelocityLimit,
+       Optik, PositionLimit, VelocityLimit,
        PositionBarrier, SelfCollisionBarrier,
    )
 
    # Scene + solver. urdf/srdf are XML strings (e.g. from xacro.process_file(...).toxml()).
    scene = Scene("robot", urdf=urdf_xml, srdf=srdf_xml, package_paths=package_paths)
-   oink = Oink(scene, group_name="arm")
-   nv = len(oink.v_indices)                  # joint-group velocity dimension
+   optik = Optik(scene, group_name="arm")
+   nv = len(optik.v_indices)                  # joint-group velocity dimension
    dt = 0.01
 
    # Primary task: track an SE(3) target with the end-effector frame.
@@ -560,7 +560,7 @@ Usage Example
    goal.tip_frame = "tool0"
    goal.tform = target_transform             # 4x4 SE(3) matrix
 
-   frame_task = FrameTask(oink, scene, goal, FrameTaskOptions(
+   frame_task = FrameTask(optik, scene, goal, FrameTaskOptions(
        position_cost=1.0,
        orientation_cost=0.1,
        task_gain=1.0,
@@ -571,8 +571,8 @@ Usage Example
    # Lower-priority posture regularization. priority=2 projects it into the FrameTask
    # nullspace, so it only uses the redundant DoF the EE task leaves free.
    posture_task = ConfigurationTask(
-       oink,
-       q_nominal[oink.q_indices],
+       optik,
+       q_nominal[optik.q_indices],
        np.full(nv, 0.05),
        ConfigurationTaskOptions(priority=2),
    )
@@ -580,17 +580,17 @@ Usage Example
 
    # Hard constraints (exact enforcement).
    constraints = [
-       PositionLimit(oink, gain=1.0),
-       VelocityLimit(oink, dt, v_max=np.ones(nv)),
+       PositionLimit(optik, gain=1.0),
+       VelocityLimit(optik, dt, v_max=np.ones(nv)),
        # Optional: bound joint acceleration. Call accel_limit.setLastVelocity(delta_q / dt)
        # at the top of every control step (before solveIk) so the bound tracks the last velocity.
-       AccelerationLimit(oink, dt, a_max=np.full(nv, 5.0)),
+       AccelerationLimit(optik, dt, a_max=np.full(nv, 5.0)),
    ]
 
    # Barriers (smooth safety).
    barriers = [
        PositionBarrier(
-           oink, scene,
+           optik, scene,
            frame_name="tool0",
            p_min=np.array([-0.5, -0.5, 0.1]),
            p_max=np.array([0.5, 0.5, 1.0]),
@@ -599,7 +599,7 @@ Usage Example
            safety_margin=0.01,
        ),
        SelfCollisionBarrier(
-           oink, scene,
+           optik, scene,
            n_collision_pairs=4,              # track the 4 closest pairs each step
            dt=dt,
            gain=0.01,
@@ -609,15 +609,15 @@ Usage Example
 
    # One control step.
    delta_q = np.zeros(nv)
-   oink.solveIk(scene, tasks, constraints, barriers, delta_q, regularization=1e-6)
+   optik.solveIk(scene, tasks, constraints, barriers, delta_q, regularization=1e-6)
 
    # When the joint group is a subset of the model, scatter the group's velocity into
    # the full-model nv vector before enforceBarriers / integrate.
    delta_q_full = np.zeros(model_nv)         # full model velocity dimension
-   delta_q_full[oink.v_indices] = delta_q
+   delta_q_full[optik.v_indices] = delta_q
 
    # Optional FK-based safety check: zeros delta_q_full if any barrier would be violated.
-   oink.enforceBarriers(scene, barriers, delta_q_full)
+   optik.enforceBarriers(scene, barriers, delta_q_full)
 
    q_next = scene.integrate(scene.getCurrentJointPositions(), delta_q_full)
    scene.setJointPositions(q_next)

@@ -1,7 +1,7 @@
-# Python bindings for the robot_toolbox_simple_ik package.
+# Python bindings for the robot_toolbox_dls_ik package.
 #
 # Added via `add_subdirectory(bindings)` from the parent CMakeLists.txt when
-# BUILD_PYTHON_BINDINGS is ON. The robot_toolbox_simple_ik target and the
+# BUILD_PYTHON_BINDINGS is ON. The robot_toolbox_dls_ik target and the
 # robot_toolbox::robot_toolbox import target are already available from the parent
 # configure.
 #
@@ -26,19 +26,19 @@ execute_process(
 find_package(nanobind CONFIG REQUIRED)
 
 nanobind_add_module(
-  _simple_ik_ext
+  _dls_ik_ext
   STABLE_ABI
   NB_STATIC
-  src/simple_ik_ext.cpp
-  src/simple_ik.cpp
+  src/dls_ik_ext.cpp
+  src/dls_ik.cpp
 )
-target_include_directories(_simple_ik_ext PRIVATE
+target_include_directories(_dls_ik_ext PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
-target_compile_definitions(_simple_ik_ext PRIVATE ROBOT_TOOLBOX_VERSION="${PROJECT_VERSION}")
-set_property(TARGET _simple_ik_ext PROPERTY CXX_STANDARD 20)
-target_link_libraries(_simple_ik_ext PRIVATE
-  robot_toolbox_simple_ik
+target_compile_definitions(_dls_ik_ext PRIVATE ROBOT_TOOLBOX_VERSION="${PROJECT_VERSION}")
+set_property(TARGET _dls_ik_ext PROPERTY CXX_STANDARD 20)
+target_link_libraries(_dls_ik_ext PRIVATE
+  robot_toolbox_dls_ik
   robot_toolbox::robot_toolbox
 )
 
@@ -71,16 +71,16 @@ endif()
 # SIP will strip DYLD_LIBRARY_PATH from subprocesses, which will break stub generation.
 if(APPLE)
   file(RELATIVE_PATH _ext_to_lib
-    "${CMAKE_INSTALL_PREFIX}/${PYTHON_DESTINATION}/robot_toolbox/simple_ik"
+    "${CMAKE_INSTALL_PREFIX}/${PYTHON_DESTINATION}/robot_toolbox/dls_ik"
     "${CMAKE_INSTALL_PREFIX}/lib"
   )
-  set_target_properties(_simple_ik_ext PROPERTIES
+  set_target_properties(_dls_ik_ext PROPERTIES
     INSTALL_RPATH "@loader_path/${_ext_to_lib}"
   )
 endif()
 
-install(TARGETS _simple_ik_ext
-  LIBRARY DESTINATION "${PYTHON_DESTINATION}/robot_toolbox/simple_ik")
+install(TARGETS _dls_ik_ext
+  LIBRARY DESTINATION "${PYTHON_DESTINATION}/robot_toolbox/dls_ik")
 
 # Generate Python type stubs (.pyi) into the source tree so they are versioned
 # and shipped by the python install below. Stub generation imports the module,
@@ -103,12 +103,12 @@ if(GENERATE_PYTHON_STUBS AND NOT COMMAND nanobind_add_stub)
 endif()
 if(GENERATE_PYTHON_STUBS AND COMMAND nanobind_add_stub)
   nanobind_add_stub(
-    _simple_ik_ext_stub
-    MODULE _simple_ik_ext
-    OUTPUT "${CMAKE_CURRENT_SOURCE_DIR}/python/robot_toolbox/simple_ik/_simple_ik_ext.pyi"
-    MARKER_FILE "${CMAKE_CURRENT_SOURCE_DIR}/python/robot_toolbox/simple_ik/py.typed"
-    PYTHON_PATH "$<TARGET_FILE_DIR:_simple_ik_ext>"
-    DEPENDS _simple_ik_ext
+    _dls_ik_ext_stub
+    MODULE _dls_ik_ext
+    OUTPUT "${CMAKE_CURRENT_SOURCE_DIR}/python/robot_toolbox/dls_ik/_dls_ik_ext.pyi"
+    MARKER_FILE "${CMAKE_CURRENT_SOURCE_DIR}/python/robot_toolbox/dls_ik/py.typed"
+    PYTHON_PATH "$<TARGET_FILE_DIR:_dls_ik_ext>"
+    DEPENDS _dls_ik_ext
   )
 endif()
 

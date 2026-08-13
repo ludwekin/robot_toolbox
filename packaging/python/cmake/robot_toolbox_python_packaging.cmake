@@ -45,10 +45,10 @@ function(robot_toolbox_register_build_tree_packages)
     ALIASES robot_toolbox_example_models::robot_toolbox_example_models=robot_toolbox_example_models)
   robot_toolbox_register_build_tree_package(robot_toolbox
     ALIASES robot_toolbox::robot_toolbox=robot_toolbox robot_toolbox::filters=filters)
-  robot_toolbox_register_build_tree_package(robot_toolbox_simple_ik
-    ALIASES robot_toolbox_simple_ik::robot_toolbox_simple_ik=robot_toolbox_simple_ik)
-  robot_toolbox_register_build_tree_package(robot_toolbox_oink
-    ALIASES robot_toolbox_oink::robot_toolbox_oink=robot_toolbox_oink)
+  robot_toolbox_register_build_tree_package(robot_toolbox_dls_ik
+    ALIASES robot_toolbox_dls_ik::robot_toolbox_dls_ik=robot_toolbox_dls_ik)
+  robot_toolbox_register_build_tree_package(robot_toolbox_optik
+    ALIASES robot_toolbox_optik::robot_toolbox_optik=robot_toolbox_optik)
   robot_toolbox_register_build_tree_package(robot_toolbox_rrt
     ALIASES robot_toolbox_rrt::robot_toolbox_rrt=robot_toolbox_rrt)
   robot_toolbox_register_build_tree_package(robot_toolbox_toppra
@@ -101,8 +101,8 @@ function(robot_toolbox_configure_unified_python_wheel)
       robot_toolbox_example_models
       robot_toolbox
       filters
-      robot_toolbox_simple_ik
-      robot_toolbox_oink
+      robot_toolbox_dls_ik
+      robot_toolbox_optik
       robot_toolbox_rrt
       robot_toolbox_toppra
       robot_toolbox_cartesian_planning)
@@ -115,8 +115,8 @@ function(robot_toolbox_configure_unified_python_wheel)
       _example_models_ext
       _core_ext
       _filters_ext
-      _simple_ik_ext
-      _optimal_ik_ext
+      _dls_ik_ext
+      _optik_ext
       _rrt_ext
       _toppra_ext
       _cartesian_ext)

@@ -42,7 +42,7 @@ set_property(TARGET _cartesian_ext PROPERTY CXX_STANDARD 20)
 target_link_libraries(_cartesian_ext PRIVATE
   robot_toolbox_cartesian_planning
   robot_toolbox::robot_toolbox
-  robot_toolbox_oink::robot_toolbox_oink
+  robot_toolbox_optik::robot_toolbox_optik
   robot_toolbox_toppra::robot_toolbox_toppra
 )
 

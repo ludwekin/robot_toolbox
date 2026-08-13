@@ -6,10 +6,10 @@
 
 #include <robot_toolbox/core/scene.hpp>
 #include <robot_toolbox_example_models/resources.hpp>
-#include <robot_toolbox_oink/barriers/self_collision_barrier.hpp>
-#include <robot_toolbox_oink/constraints/velocity_limit.hpp>
-#include <robot_toolbox_oink/optimal_ik.hpp>
-#include <robot_toolbox_oink/tasks/frame.hpp>
+#include <robot_toolbox_optik/barriers/self_collision_barrier.hpp>
+#include <robot_toolbox_optik/constraints/velocity_limit.hpp>
+#include <robot_toolbox_optik/optik.hpp>
+#include <robot_toolbox_optik/tasks/frame.hpp>
 
 namespace {
 constexpr double kTolerance = 1e-6;
@@ -39,7 +39,7 @@ protected:
     yaml_config_path_ = model_prefix / "ur_robot_model" / "ur5_config.yaml";
     scene_ = std::make_shared<Scene>("test_scene", urdf_path_, srdf_path_, package_paths_,
                                      yaml_config_path_);
-    oink_ = std::make_shared<Oink>(*scene_);
+    optik_ = std::make_shared<Optik>(*scene_);
 
     num_variables_ = scene_->getModel().nv;
     num_pairs_ = static_cast<int>(scene_->getCollisionModel().collisionPairs.size());
@@ -47,7 +47,7 @@ protected:
   }
 
   std::shared_ptr<Scene> scene_;
-  std::shared_ptr<Oink> oink_;
+  std::shared_ptr<Optik> optik_;
   std::filesystem::path urdf_path_;
   std::filesystem::path srdf_path_;
   std::vector<std::filesystem::path> package_paths_;
@@ -61,7 +61,7 @@ TEST_F(SelfCollisionBarrierTest, ConstructionStoresParameters) {
   ASSERT_GT(num_pairs_, 0) << "Test scene must have at least one collision pair";
 
   auto barrier = std::make_shared<SelfCollisionBarrier>(
-      *oink_, *scene_, dt_,
+      *optik_, *scene_, dt_,
       SelfCollisionBarrierOptions{.n_collision_pairs = num_pairs_,
                                   .gain = 2.5,
                                   .safe_displacement_gain = 0.5,
@@ -79,7 +79,7 @@ TEST_F(SelfCollisionBarrierTest, ConstructionStoresParameters) {
 
 TEST_F(SelfCollisionBarrierTest, ConstructionDefaultsAreReasonable) {
   auto barrier = std::make_shared<SelfCollisionBarrier>(
-      *oink_, *scene_, dt_, SelfCollisionBarrierOptions{.n_collision_pairs = num_pairs_});
+      *optik_, *scene_, dt_, SelfCollisionBarrierOptions{.n_collision_pairs = num_pairs_});
 
   EXPECT_DOUBLE_EQ(barrier->d_min, 0.02);
   EXPECT_DOUBLE_EQ(barrier->gain, 1.0);
@@ -91,7 +91,7 @@ TEST_F(SelfCollisionBarrierTest, InvalidDmin) {
   EXPECT_THROW(
       {
         auto barrier = std::make_shared<SelfCollisionBarrier>(
-            *oink_, *scene_, dt_,
+            *optik_, *scene_, dt_,
             SelfCollisionBarrierOptions{.n_collision_pairs = num_pairs_, .d_min = -0.01});
       },
       std::invalid_argument);
@@ -102,13 +102,13 @@ TEST_F(SelfCollisionBarrierTest, InvalidPairCount) {
   EXPECT_THROW(
       {
         auto barrier = std::make_shared<SelfCollisionBarrier>(
-            *oink_, *scene_, dt_, SelfCollisionBarrierOptions{.n_collision_pairs = 0});
+            *optik_, *scene_, dt_, SelfCollisionBarrierOptions{.n_collision_pairs = 0});
       },
       std::invalid_argument);
   EXPECT_THROW(
       {
         auto barrier = std::make_shared<SelfCollisionBarrier>(
-            *oink_, *scene_, dt_, SelfCollisionBarrierOptions{.n_collision_pairs = -1});
+            *optik_, *scene_, dt_, SelfCollisionBarrierOptions{.n_collision_pairs = -1});
       },
       std::invalid_argument);
 }
@@ -116,7 +116,7 @@ TEST_F(SelfCollisionBarrierTest, InvalidPairCount) {
 TEST_F(SelfCollisionBarrierTest, PairCountClippedToSceneCount) {
   // Requesting more pairs than exist in the model is clipped, not rejected.
   auto barrier = std::make_shared<SelfCollisionBarrier>(
-      *oink_, *scene_, dt_, SelfCollisionBarrierOptions{.n_collision_pairs = num_pairs_ + 5});
+      *optik_, *scene_, dt_, SelfCollisionBarrierOptions{.n_collision_pairs = num_pairs_ + 5});
   EXPECT_EQ(barrier->n_collision_pairs, num_pairs_);
   EXPECT_EQ(barrier->getNumBarriers(*scene_), num_pairs_);
 }
@@ -125,14 +125,14 @@ TEST_F(SelfCollisionBarrierTest, InvalidGainAndDt) {
   EXPECT_THROW(
       {
         auto barrier = std::make_shared<SelfCollisionBarrier>(
-            *oink_, *scene_, dt_,
+            *optik_, *scene_, dt_,
             SelfCollisionBarrierOptions{.n_collision_pairs = num_pairs_, .gain = 0.0});
       },
       std::invalid_argument);
   EXPECT_THROW(
       {
         auto barrier = std::make_shared<SelfCollisionBarrier>(
-            *oink_, *scene_, /*dt=*/0.0,
+            *optik_, *scene_, /*dt=*/0.0,
             SelfCollisionBarrierOptions{.n_collision_pairs = num_pairs_});
       },
       std::invalid_argument);
@@ -145,7 +145,7 @@ TEST_F(SelfCollisionBarrierTest, BarrierValuesPositiveInSafeConfiguration) {
   ASSERT_FALSE(scene_->hasCollisions(q));
 
   auto barrier = std::make_shared<SelfCollisionBarrier>(
-      *oink_, *scene_, dt_,
+      *optik_, *scene_, dt_,
       SelfCollisionBarrierOptions{.n_collision_pairs = num_pairs_, .d_min = 0.0});
   auto result = barrier->computeBarrier(*scene_);
   ASSERT_TRUE(result.has_value()) << result.error();
@@ -163,7 +163,7 @@ TEST_F(SelfCollisionBarrierTest, ClosestPairsAreSelectedFirst) {
   // Pick a strict subset to force pair selection.
   const int requested = std::min(num_pairs_, std::max(1, num_pairs_ / 2));
   auto barrier = std::make_shared<SelfCollisionBarrier>(
-      *oink_, *scene_, dt_,
+      *optik_, *scene_, dt_,
       SelfCollisionBarrierOptions{.n_collision_pairs = requested, .d_min = 0.0});
   auto result = barrier->computeBarrier(*scene_);
   ASSERT_TRUE(result.has_value()) << result.error();
@@ -195,10 +195,10 @@ TEST_F(SelfCollisionBarrierTest, DminShiftsBarrierValues) {
   scene_->setJointPositions(q);
 
   auto barrier_no_margin = std::make_shared<SelfCollisionBarrier>(
-      *oink_, *scene_, dt_,
+      *optik_, *scene_, dt_,
       SelfCollisionBarrierOptions{.n_collision_pairs = num_pairs_, .d_min = 0.0});
   auto barrier_with_margin = std::make_shared<SelfCollisionBarrier>(
-      *oink_, *scene_, dt_,
+      *optik_, *scene_, dt_,
       SelfCollisionBarrierOptions{.n_collision_pairs = num_pairs_, .d_min = 0.05});
 
   ASSERT_TRUE(barrier_no_margin->computeBarrier(*scene_).has_value());
@@ -217,7 +217,7 @@ TEST_F(SelfCollisionBarrierTest, JacobianHasExpectedDimensions) {
   scene_->setJointPositions(q);
 
   auto barrier = std::make_shared<SelfCollisionBarrier>(
-      *oink_, *scene_, dt_, SelfCollisionBarrierOptions{.n_collision_pairs = num_pairs_});
+      *optik_, *scene_, dt_, SelfCollisionBarrierOptions{.n_collision_pairs = num_pairs_});
   ASSERT_TRUE(barrier->computeBarrier(*scene_).has_value());
   ASSERT_TRUE(barrier->computeJacobian(*scene_).has_value());
 
@@ -231,7 +231,7 @@ TEST_F(SelfCollisionBarrierTest, QpInequalitiesAreFinite) {
   scene_->setJointPositions(q);
 
   auto barrier = std::make_shared<SelfCollisionBarrier>(
-      *oink_, *scene_, dt_,
+      *optik_, *scene_, dt_,
       SelfCollisionBarrierOptions{.n_collision_pairs = num_pairs_, .gain = 5.0});
   const int n = barrier->getNumBarriers(*scene_);
   Eigen::MatrixXd G(n, num_variables_);
@@ -252,7 +252,7 @@ TEST_F(SelfCollisionBarrierTest, EvaluateAtConfigurationMatchesBarrierMinimum) {
   scene_->setJointPositions(q);
 
   auto barrier = std::make_shared<SelfCollisionBarrier>(
-      *oink_, *scene_, dt_,
+      *optik_, *scene_, dt_,
       SelfCollisionBarrierOptions{.n_collision_pairs = num_pairs_, .d_min = 0.01});
   ASSERT_TRUE(barrier->computeBarrier(*scene_).has_value());
 
@@ -278,15 +278,15 @@ TEST_F(SelfCollisionBarrierTest, IkSolvesWithBarrier) {
   Eigen::Vector3d target_pos = current_pos + Eigen::Vector3d(0.05, 0.05, 0.05);
   auto target_config = makeCartesianConfig("tool0", target_pos, current_orientation);
 
-  Oink oink(*scene_);
+  Optik optik(*scene_);
   FrameTaskOptions task_params{.task_gain = 0.5, .lm_damping = 0.1};
-  auto frame_task = std::make_shared<FrameTask>(oink, *scene_, target_config, task_params);
+  auto frame_task = std::make_shared<FrameTask>(optik, *scene_, target_config, task_params);
 
   Eigen::VectorXd v_max = Eigen::VectorXd::Constant(num_variables_, 1.0);
-  auto vel_limit = std::make_shared<VelocityLimit>(oink, dt_, v_max);
+  auto vel_limit = std::make_shared<VelocityLimit>(optik, dt_, v_max);
 
   auto barrier = std::make_shared<SelfCollisionBarrier>(
-      *oink_, *scene_, dt_,
+      *optik_, *scene_, dt_,
       SelfCollisionBarrierOptions{.n_collision_pairs = num_pairs_, .gain = 5.0, .d_min = 0.02});
 
   std::vector<std::shared_ptr<Task>> tasks = {frame_task};
@@ -299,7 +299,7 @@ TEST_F(SelfCollisionBarrierTest, IkSolvesWithBarrier) {
     scene_->forwardKinematics(q_current, "tool0");
 
     Eigen::VectorXd delta_q(num_variables_);
-    auto result = oink.solveIk(*scene_, tasks, constraints, barriers, delta_q);
+    auto result = optik.solveIk(*scene_, tasks, constraints, barriers, delta_q);
     ASSERT_TRUE(result.has_value()) << "IK failed at iteration " << iter << ": " << result.error();
     q_current = pinocchio::integrate(scene_->getModel(), q_current, delta_q);
   }

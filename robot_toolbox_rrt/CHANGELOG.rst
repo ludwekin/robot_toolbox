@@ -9,7 +9,7 @@ Changelog for package robot_toolbox_rrt
 
 0.5.0 (2026-07-07)
 ------------------
-* Add unit tests for robot_toolbox_simple_ik package (`#257 <https://github.com/ludwekin/robot_toolbox/issues/257>`_)
+* Add unit tests for robot_toolbox_dls_ik package (`#257 <https://github.com/ludwekin/robot_toolbox/issues/257>`_)
 * Cartesian path planner (`#240 <https://github.com/ludwekin/robot_toolbox/issues/240>`_)
 * Add clang-tidy (`#182 <https://github.com/ludwekin/robot_toolbox/issues/182>`_)
 * Store list of link names in group info (`#253 <https://github.com/ludwekin/robot_toolbox/issues/253>`_)

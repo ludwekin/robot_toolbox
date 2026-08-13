@@ -12,7 +12,7 @@ from pinocchio.visualize import ViserVisualizer
 from common import get_model_data
 from robot_toolbox.core import Scene, JointConfiguration, CartesianConfiguration
 from robot_toolbox.example_models import get_package_share_dir
-from robot_toolbox.simple_ik import SimpleIkOptions, SimpleIk
+from robot_toolbox.dls_ik import DlsIkOptions, DlsIk
 
 
 def main(
@@ -73,7 +73,7 @@ def main(
     viz.initViewer(open=True, loadModel=True, host=host, port=port)
 
     # Set up an IK solver
-    options = SimpleIkOptions(
+    options = DlsIkOptions(
         group_name=model_data.default_joint_group,
         max_iters=max_iters,
         step_size=step_size,
@@ -81,7 +81,7 @@ def main(
         max_angular_error_norm=max_angular_error_norm,
         check_collisions=check_collisions,
     )
-    ik_solver = SimpleIk(scene, options)
+    ik_solver = DlsIk(scene, options)
 
     start = JointConfiguration()
     start.positions = np.array(model_data.starting_joint_config)[q_indices]

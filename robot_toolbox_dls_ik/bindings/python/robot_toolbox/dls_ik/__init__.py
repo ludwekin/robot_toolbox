@@ -1,4 +1,4 @@
-# The `robot_toolbox.simple_ik` bindings, backed by `_simple_ik_ext`.
+# The `robot_toolbox.dls_ik` bindings, backed by `_dls_ik_ext`.
 # Import core first to guarantee its types are registered before use.
 import os
 
@@ -12,5 +12,5 @@ if os.name == "nt":
 
 import robot_toolbox.core  # noqa: F401
 
-from ._simple_ik_ext import *  # noqa: E402,F401,F403
-from ._simple_ik_ext import __version__  # noqa: E402,F401
+from ._dls_ik_ext import *  # noqa: E402,F401,F403
+from ._dls_ik_ext import __version__  # noqa: E402,F401

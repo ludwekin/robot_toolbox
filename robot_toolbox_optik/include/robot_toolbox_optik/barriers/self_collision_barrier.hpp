@@ -7,7 +7,7 @@
 #include <pinocchio/multibody/geometry.hpp>
 
 #include <robot_toolbox/core/collision_context.hpp>
-#include <robot_toolbox_oink/optimal_ik.hpp>
+#include <robot_toolbox_optik/optik.hpp>
 
 namespace robot_toolbox {
 
@@ -65,12 +65,12 @@ struct SelfCollisionBarrierOptions {
 /// https://github.com/stephane-caron/pink/blob/main/pink/barriers/self_collision_barrier.py
 struct SelfCollisionBarrier : public Barrier {
   /// @brief Constructs a self-collision barrier.
-  /// @param oink The Oink solver this barrier will be used with.
+  /// @param optik The Optik solver this barrier will be used with.
   /// @param scene The scene whose collision model defines the collision pairs to monitor.
   /// @param dt Timestep matching the control loop period. Must be positive.
   /// @param options Optional tuning parameters (default: all options set to defaults).
   /// @throws std::invalid_argument if d_min is negative or n_collision_pairs is non-positive.
-  SelfCollisionBarrier(const Oink& oink, const Scene& scene, double dt,
+  SelfCollisionBarrier(const Optik& optik, const Scene& scene, double dt,
                        const SelfCollisionBarrierOptions& options = {});
 
   /// @brief Get the number of active barrier constraints.
@@ -151,10 +151,10 @@ struct SelfCollisionBarrier : public Barrier {
   ///        velocity DOFs (before selecting the joint-group columns).
   mutable Eigen::RowVectorXd full_row;
 
-  /// @brief Non-owning pointer to the Oink solver's shared collision scratch (Data + GeometryData),
-  /// captured from `oink.getCollisionContext()` at construction. All distance / joint-Jacobian
+  /// @brief Non-owning pointer to the Optik solver's shared collision scratch (Data + GeometryData),
+  /// captured from `optik.getCollisionContext()` at construction. All distance / joint-Jacobian
   /// queries run on this context instead of the scene's shared collision data, so the barrier never
-  /// mutates scene state. The referenced Oink must outlive this barrier.
+  /// mutates scene state. The referenced Optik must outlive this barrier.
   const CollisionContext* collision_context;
 };
 

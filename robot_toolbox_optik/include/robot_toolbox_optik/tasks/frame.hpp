@@ -8,7 +8,7 @@
 
 #include <robot_toolbox/core/scene.hpp>
 #include <robot_toolbox/core/types.hpp>
-#include <robot_toolbox_oink/optimal_ik.hpp>
+#include <robot_toolbox_optik/optik.hpp>
 
 namespace robot_toolbox {
 
@@ -54,16 +54,16 @@ struct FrameTaskOptions {
 struct FrameTask : public Task {
   /// @brief Constructs a FrameTask for tracking a target pose.
   ///
-  /// The Oink solver provides the velocity indices (for Jacobian column selection).
+  /// The Optik solver provides the velocity indices (for Jacobian column selection).
   /// The scene is used at construction time to resolve the frame ID and allocate
   /// the full Jacobian buffer.
   ///
-  /// @param oink The Oink solver instance this task will be used with.
+  /// @param optik The Optik solver instance this task will be used with.
   /// @param scene The scene used to resolve the frame ID and allocate storage.
   /// @param target_pose The target Cartesian configuration to reach.
   /// @param options Optional task options (default: all options set to defaults).
   /// @throws std::runtime_error if the frame name is not found in the scene.
-  FrameTask(const Oink& oink, const Scene& scene, const CartesianConfiguration& target_pose,
+  FrameTask(const Optik& optik, const Scene& scene, const CartesianConfiguration& target_pose,
             const FrameTaskOptions& options = {});
 
   /// @brief Computes the SE(3) error between target and current frame pose.

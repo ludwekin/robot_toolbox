@@ -8,8 +8,8 @@
 #include <robot_toolbox/core/scene.hpp>
 #include <robot_toolbox/core/types.hpp>
 #include <robot_toolbox_cartesian_planning/cartesian_path_planner.hpp>
-#include <robot_toolbox_oink/optimal_ik.hpp>
-#include <robot_toolbox_oink/tasks/frame.hpp>
+#include <robot_toolbox_optik/optik.hpp>
+#include <robot_toolbox_optik/tasks/frame.hpp>
 
 #include <modules/cartesian_path_planner.hpp>
 #include <robot_toolbox_bindings/expected.hpp>
@@ -56,14 +56,14 @@ void init_cartesian_path_planner(nanobind::module_& m) {
       .def_rw("max_orientation_error", &CartesianPlannerOptions::max_orientation_error,
               "Maximum orientation deviation from the path (rad).")
       .def_rw("position_cost", &CartesianPlannerOptions::position_cost,
-              "Oink frame task position cost.")
+              "Optik frame task position cost.")
       .def_rw("orientation_cost", &CartesianPlannerOptions::orientation_cost,
-              "Oink frame task orientation cost.")
-      .def_rw("task_gain", &CartesianPlannerOptions::task_gain, "Oink frame task gain.")
+              "Optik frame task orientation cost.")
+      .def_rw("task_gain", &CartesianPlannerOptions::task_gain, "Optik frame task gain.")
       .def_rw("lm_damping", &CartesianPlannerOptions::lm_damping,
-              "Oink frame task Levenberg-Marquardt damping.")
+              "Optik frame task Levenberg-Marquardt damping.")
       .def_rw("regularization", &CartesianPlannerOptions::regularization,
-              "Tikhonov regularization for the Oink QP.")
+              "Tikhonov regularization for the Optik QP.")
       .def_rw("config_task_weight", &CartesianPlannerOptions::config_task_weight,
               "Weight of the nullspace configuration-regularization task.")
       .def_rw("velocity_scale", &CartesianPlannerOptions::velocity_scale,
@@ -88,9 +88,9 @@ void init_cartesian_path_planner(nanobind::module_& m) {
 
   nanobind::class_<CartesianPlannerComponents>(
       m, "CartesianPlannerComponents",
-      "Caller-supplied OInK solver and IK objectives for the Cartesian path planner.")
+      "Caller-supplied Optik solver and IK objectives for the Cartesian path planner.")
       .def(nanobind::init<>())
-      .def_rw("oink", &CartesianPlannerComponents::oink, "The OInK solver to use.")
+      .def_rw("optik", &CartesianPlannerComponents::optik, "The Optik solver to use.")
       .def_rw("tracking_tasks", &CartesianPlannerComponents::tracking_tasks,
               "FrameTasks that the planner updates each step, one per end-effector "
               "(ordered to match the path's tip frames).")
@@ -103,13 +103,13 @@ void init_cartesian_path_planner(nanobind::module_& m) {
 
   nanobind::class_<CartesianPathPlanner>(
       m, "CartesianPathPlanner",
-      "Offline Cartesian path planner that traces a CartesianPath in joint space using Oink.")
+      "Offline Cartesian path planner that traces a CartesianPath in joint space using Optik.")
       .def(nanobind::init<const std::shared_ptr<Scene>, const CartesianPlannerOptions&>(),
            "scene"_a, "options"_a)
       .def(nanobind::init<const std::shared_ptr<Scene>, const CartesianPlannerOptions&,
                           const CartesianPlannerComponents&>(),
            "scene"_a, "options"_a, "components"_a,
-           "Constructs a planner that uses a caller-supplied OInK solver and objectives.")
+           "Constructs a planner that uses a caller-supplied Optik solver and objectives.")
       .def("plan", unwrap_expected(&CartesianPathPlanner::plan),
            "Plans a joint trajectory that traces the provided Cartesian path.", "path"_a,
            "q_start"_a)

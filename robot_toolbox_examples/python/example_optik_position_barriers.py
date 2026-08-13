@@ -14,12 +14,12 @@ from common import get_model_data
 from robot_toolbox.filters import SE3LowPassFilter
 from robot_toolbox.core import Scene, CartesianConfiguration
 from robot_toolbox.example_models import get_package_share_dir
-from robot_toolbox.optimal_ik import (
+from robot_toolbox.optik import (
     ConfigurationTask,
     ConfigurationTaskOptions,
     FrameTask,
     FrameTaskOptions,
-    Oink,
+    Optik,
     PositionBarrier,
     PositionLimit,
     VelocityLimit,
@@ -88,7 +88,7 @@ def main(
 
     # Specify argument names to distinguish overloaded Scene constructors from python.
     scene = Scene(
-        "oink_scene",
+        "optik_scene",
         urdf=urdf_xml,
         srdf=srdf_xml,
         package_paths=package_paths,
@@ -121,9 +121,9 @@ def main(
     viz = ViserVisualizer(model_pin, collision_model, visual_model)
     viz.initViewer(open=True, loadModel=True, host=host, port=port)
 
-    # Set up the Oink solver
-    oink = Oink(scene, model_data.default_joint_group)
-    num_variables = len(oink.v_indices)
+    # Set up the Optik solver
+    optik = Optik(scene, model_data.default_joint_group)
+    num_variables = len(optik.v_indices)
     print(f"\nConfiguration space dimension (nq): {len(q_full)}")
     print(f"Velocity space dimension (nv): {num_variables}")
 
@@ -134,13 +134,13 @@ def main(
     dt = 1.0 / control_freq
 
     # Create position limit constraint
-    position_limit = PositionLimit(oink, gain=1.0)
+    position_limit = PositionLimit(optik, gain=1.0)
 
     # Create velocity limit constraint
     v_max = np.hstack(
         [scene.getJointInfo(name).limits.max_velocity for name in joint_names]
     )
-    velocity_limit = VelocityLimit(oink, dt, v_max)
+    velocity_limit = VelocityLimit(optik, dt, v_max)
 
     constraints = [position_limit, velocity_limit]
 
@@ -172,7 +172,7 @@ def main(
     joint_weights = np.full(num_variables, 0.05)
     config_options = ConfigurationTaskOptions(task_gain=1.0, lm_damping=0.0, priority=2)
     config_task = ConfigurationTask(
-        oink, q_canonical[oink.q_indices], joint_weights, config_options
+        optik, q_canonical[optik.q_indices], joint_weights, config_options
     )
 
     # Task parameters (define before using in callbacks)
@@ -195,7 +195,7 @@ def main(
         goal.base_frame = model_data.base_link
         goal.tip_frame = name
 
-        frame_task = FrameTask(oink, scene, goal, task_options)
+        frame_task = FrameTask(optik, scene, goal, task_options)
         frame_tasks.append(frame_task)
 
         # Create an interactive marker
@@ -278,18 +278,18 @@ def main(
 
                     # Solve IK for one step with constraints and barriers
                     try:
-                        oink.solveIk(
+                        optik.solveIk(
                             scene, tasks, constraints, barriers, delta_q, regularization
                         )
                     except RuntimeError as e:
                         delta_q = np.zeros(num_variables)
                         print(f"Warning: IK solver failed: {e}, using zero delta_q")
 
-                    delta_q_full[oink.v_indices] = delta_q
+                    delta_q_full[optik.v_indices] = delta_q
 
                     # CRITICAL: Validate solution with enforceBarriers() using FK
                     # This catches cases where linearization error causes barrier violation
-                    oink.enforceBarriers(scene, barriers, delta_q_full, tolerance=0.0)
+                    optik.enforceBarriers(scene, barriers, delta_q_full, tolerance=0.01)
 
                     # Integrate: delta_q is a displacement (already limited by VelocityLimit)
                     q_current = scene.integrate(q_current, delta_q_full)
@@ -392,7 +392,7 @@ def main(
 
         # Create the barrier for this end-effector
         position_barrier = PositionBarrier(
-            oink,
+            optik,
             scene,
             ee_name,
             p_min,

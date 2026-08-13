@@ -1,13 +1,13 @@
-#include <robot_toolbox_oink/constraints/velocity_limit.hpp>
+#include <robot_toolbox_optik/constraints/velocity_limit.hpp>
 
 #include <stdexcept>
 
-#include <robot_toolbox_oink/optimal_ik.hpp>
+#include <robot_toolbox_optik/optik.hpp>
 
 namespace robot_toolbox {
 
-VelocityLimit::VelocityLimit(const Oink& oink, double dt, const Eigen::VectorXd& v_max)
-    : dt(dt), v_max(v_max), num_variables(oink.num_variables) {
+VelocityLimit::VelocityLimit(const Optik& optik, double dt, const Eigen::VectorXd& v_max)
+    : dt(dt), v_max(v_max), num_variables(optik.num_variables) {
   // Validate that dt is positive
   if (dt <= 0.0) {
     throw std::invalid_argument("VelocityLimit: dt must be positive, got " + std::to_string(dt));
@@ -15,7 +15,7 @@ VelocityLimit::VelocityLimit(const Oink& oink, double dt, const Eigen::VectorXd&
   // Validate that v_max size matches num_variables at construction time
   if (v_max.size() != static_cast<Eigen::Index>(num_variables)) {
     throw std::invalid_argument("VelocityLimit: v_max size (" + std::to_string(v_max.size()) +
-                                ") does not match oink.num_variables (" +
+                                ") does not match optik.num_variables (" +
                                 std::to_string(num_variables) + ")");
   }
 }

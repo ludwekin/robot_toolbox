@@ -1,4 +1,4 @@
-#include <robot_toolbox_oink/barriers/self_collision_barrier.hpp>
+#include <robot_toolbox_optik/barriers/self_collision_barrier.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -14,11 +14,11 @@
 
 namespace robot_toolbox {
 
-SelfCollisionBarrier::SelfCollisionBarrier(const Oink& oink, const Scene& scene, double dt,
+SelfCollisionBarrier::SelfCollisionBarrier(const Optik& optik, const Scene& scene, double dt,
                                            const SelfCollisionBarrierOptions& options)
     : Barrier(options.gain, dt, options.safe_displacement_gain, options.safety_margin),
       n_collision_pairs(options.n_collision_pairs), d_min(options.d_min), d_max(options.d_max),
-      v_indices(oink.v_indices) {
+      v_indices(optik.v_indices) {
   if (d_min < 0.0) {
     throw std::invalid_argument("SelfCollisionBarrier: d_min must be non-negative (got " +
                                 std::to_string(d_min) + ")");
@@ -32,7 +32,7 @@ SelfCollisionBarrier::SelfCollisionBarrier(const Oink& oink, const Scene& scene,
   const auto total_pairs = static_cast<int>(scene.getCollisionModel().collisionPairs.size());
   n_collision_pairs = std::min(n_collision_pairs, total_pairs);
 
-  initializeStorage(n_collision_pairs, oink.num_variables);
+  initializeStorage(n_collision_pairs, optik.num_variables);
   closest_pair_indices.assign(n_collision_pairs, 0);
   all_distances = Eigen::VectorXd::Zero(total_pairs);
 
@@ -41,10 +41,10 @@ SelfCollisionBarrier::SelfCollisionBarrier(const Oink& oink, const Scene& scene,
   joint_jacobian2 = Eigen::MatrixXd::Zero(6, nv);
   full_row = Eigen::RowVectorXd::Zero(nv);
 
-  // Share the Oink solver's collision scratch. Every distance and joint-Jacobian query below runs
+  // Share the Optik solver's collision scratch. Every distance and joint-Jacobian query below runs
   // on this context, so the barrier never touches scene state. The context is a snapshot of the
-  // scene's collision geometry taken when the Oink was constructed.
-  collision_context = &oink.getCollisionContext();
+  // scene's collision geometry taken when the Optik was constructed.
+  collision_context = &optik.getCollisionContext();
 }
 
 int SelfCollisionBarrier::getNumBarriers(const Scene& /*scene*/) const { return n_collision_pairs; }
