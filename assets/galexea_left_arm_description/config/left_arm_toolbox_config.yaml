@@ -1,0 +1,44 @@
+# Robot_Toolbox configuration file for the Galexea left arm model.
+#
+# 这里是 robot_toolbox 真正使用的关节限值（唯一来源）：
+#   - max_velocity 覆盖 URDF 的 <limit velocity>
+#   - max_acceleration / max_jerk URDF 没有，全靠这里
+# 这三个数就是 TOPP-RA 时间最优化时严格遵守的硬上限，改这一个文件即可调快慢。
+#
+# A1 官方推荐参数（供参考）：
+#   kp = [ 140.0, 200.0, 120.0, 80.0, 80.0, 80.0 ]
+#   kd = [ 10.0, 30.0, 5.0, 10.0, 10.0, 10.0 ]
+#   max_vel      = [3.0, 3.0, 3.0, 5.0, 5.0, 5.0]
+#   max_acc      = [10.0, 10.0, 10.0, 20.0, 20.0, 20.0]
+#   max_jerk     = [10.0, 10.0, 10.0, 20.0, 20.0, 20.0]
+#   max_vel_fast = [15.0, 15.0, 15.0, 15.0, 15.0, 15.0]
+#   max_acc_fast = [10.0, 8.0, 10.0, 20.0, 20.0, 20.0]
+#   max_jerk_fast= [10.0, 8.0, 10.0, 10.0, 10.0, 10.0]
+#
+# 当前采用保守值（调试用），快速运动时替换为上面 fast 版本。
+
+joint_limits:
+  left_arm_joint1:
+    max_velocity: [0.5]
+    max_acceleration: [1.0]
+    max_jerk: [1.0]
+  left_arm_joint2:
+    max_velocity: [0.5]
+    max_acceleration: [1.0]
+    max_jerk: [1.0]
+  left_arm_joint3:
+    max_velocity: [0.5]
+    max_acceleration: [1.0]
+    max_jerk: [1.0]
+  left_arm_joint4:
+    max_velocity: [0.5]
+    max_acceleration: [1.0]
+    max_jerk: [1.0]
+  left_arm_joint5:
+    max_velocity: [0.5]
+    max_acceleration: [1.0]
+    max_jerk: [1.0]
+  left_arm_joint6:
+    max_velocity: [0.5]
+    max_acceleration: [1.0]
+    max_jerk: [1.0]

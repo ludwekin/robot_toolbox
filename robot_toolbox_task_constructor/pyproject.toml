@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools >=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "robot-toolbox-task-constructor"
+version = "0.5.1"
+description = "MoveIt Task Constructor-style task composition framework for Robot_Toolbox."
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [
+    { name = "Sebastian Castro", email = "sebas.a.castro@gmail.com" },
+]
+classifiers = [
+    "License :: OSI Approved :: MIT License",
+]
+# NOTE: robot-toolbox-* packages are built in-tree and installed into the pixi
+# environment (not on PyPI), so this package must be installed with
+# `pip install --no-deps` and rely on those already being importable.
+dependencies = [
+    "numpy",
+    "pinocchio",
+    "matplotlib",
+    "viser",
+]
+
+[project.urls]
+Homepage = "https://github.com/ludwekin/robot_toolbox"
+
+[tool.setuptools]
+# PEP 420 namespace package: no top-level robot_toolbox/__init__.py is shipped,
+# matching how the C++ satellite packages install into robot_toolbox.<sub>.
+packages.find = { where = ["."], include = ["robot_toolbox.task_constructor*"], namespaces = true }

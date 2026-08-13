@@ -1,0 +1,27 @@
+moveit_setup_assistant_config:
+  urdf:
+    package: galexea_right_arm_description
+    relative_path: urdf/right_arm.urdf
+  srdf:
+    relative_path: config/right_arm.srdf
+  package_settings:
+    author_name: kaka
+    author_email: welfarewangyifei@gmail.com
+    generated_timestamp: 1785489186
+  control_xacro:
+    command:
+      - position
+    state:
+      - position
+      - velocity
+      - effort
+  modified_urdf:
+    xacros:
+      - control_xacro
+  control_xacro:
+    command:
+      - position
+    state:
+      - position
+      - velocity
+      - effort

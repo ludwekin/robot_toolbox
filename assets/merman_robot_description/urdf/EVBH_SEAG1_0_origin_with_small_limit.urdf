@@ -1,0 +1,1707 @@
+<robot
+  name="EVBH_SEAG1_0">
+  <link name="base_link">
+    <visual>
+      <geometry>
+        <box size="0.001 0.001 0.001"/>
+      </geometry>
+    </visual>
+    <collision>
+      <geometry>
+        <box size="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+  </link>
+  <link
+    name="carbase_Link">
+    <inertial>
+      <origin
+        xyz="0.0054445 -0.0048478 0.12275"
+        rpy="0 0 0" />
+      <mass
+        value="53.8229104" />
+      <inertia
+        ixx="1.07568607543"
+        ixy="-0.01163433335"
+        ixz="0.22713772155"
+        iyy="2.26627475517"
+        iyz="0.02320396989"
+        izz="2.69879593170" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://merman_description/meshes/carbase_Link.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.79216 0.81961 0.93333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://merman_description/meshes/carbase_Link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="base_link_to_chassis" type="fixed">
+    <parent link="base_link"/>
+    <child link="carbase_Link"/>
+    <origin xyz="0 0 0.0" rpy="0 0 0"/>
+  </joint>
+  <link
+    name="car_wheel_fl_Link1">
+    <inertial>
+      <origin
+        xyz="0.00373980653756301 -0.0356290755957412 0.0976177673516208"
+        rpy="0 0 0" />
+      <mass
+        value="1.05326" />
+      <inertia
+        ixx="0.00501095370"
+        ixy="0.00012036389"
+        ixz="0.00056574135"
+        iyy="0.00494109835"
+        iyz="-0.00120837916"
+        izz="0.00186140329" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://merman_description/meshes/car_wheel_fl_Link1.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://merman_description/meshes/car_wheel_fl_Link1.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="car_wheel_fl_Link1_Joint"
+    type="revolute">
+    <origin
+      xyz="0.25 0.2 0.0027692"
+      rpy="0 0 0" />
+    <parent
+      link="carbase_Link" />
+    <child
+      link="car_wheel_fl_Link1" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      lower="-3.0"
+      upper="3.0"
+      effort="34.0"
+      velocity="37.0" />
+    <dynamics damping="0.1" friction="0.1"/>
+  </joint>
+  <link
+    name="car_wheel_fl_Link2">
+    <inertial>
+      <origin
+        xyz="4.97596475523832E-06 0.00188517014518497 5.78468274602117E-06"
+        rpy="0 0 0" />
+      <mass
+        value="3.0389" />
+      <inertia
+        ixx="0.00630058295"
+        ixy="0.00002235735"
+        ixz="0.00000188685"
+        iyy="0.01015828678"
+        iyz="-0.00001363053"
+        izz="0.00630254866" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://merman_description/meshes/car_wheel_fl_Link2.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://merman_description/meshes/car_wheel_fl_Link2.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="car_wheel_fl_Link2_Joint"
+    type="continuous">
+    <origin
+      xyz="0 0 0"
+      rpy="0 0 0" />
+    <parent
+      link="car_wheel_fl_Link1" />
+    <child
+      link="car_wheel_fl_Link2" />
+    <axis
+      xyz="0 1 0" />
+    <dynamics damping="0.1" friction="0.1"/>
+  </joint>
+  <link
+    name="car_wheel_fr_Link1">
+    <inertial>
+      <origin
+        xyz="0.00373981250897742 0.0356103372543117 0.09761775368678"
+        rpy="0 0 0" />
+      <mass
+        value="1.05326" />
+      <inertia
+        ixx="0.00501015348"
+        ixy="-0.00011973366"
+        ixz="0.00056574089"
+        iyy="0.00494109740"
+        iyz="0.00120814298"
+        izz="0.00186060374" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://merman_description/meshes/car_wheel_fr_Link1.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://merman_description/meshes/car_wheel_fr_Link1.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="car_wheel_fr_Link1_Joint"
+    type="revolute">
+    <origin
+      xyz="0.25 -0.2 0.0027692"
+      rpy="0 0 0" />
+    <parent
+      link="carbase_Link" />
+    <child
+      link="car_wheel_fr_Link1" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      lower="-3.0"
+      upper="3.0"
+      effort="34.0"
+      velocity="37.0" />
+    <dynamics damping="0.1" friction="0.1"/>
+  </joint>
+  <link
+    name="car_wheel_fr_Link2">
+    <inertial>
+      <origin
+        xyz="-3.98160979420137E-06 -0.00188517031858196 5.44292002203906E-06"
+        rpy="0 0 0" />
+      <mass
+        value="3.0389" />
+      <inertia
+        ixx="0.00630097189"
+        ixy="0.00002043260"
+        ixz="0.00000211478"
+        iyy="0.01015828556"
+        iyz="-0.0000157148"
+        izz="0.00630215850" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://merman_description/meshes/car_wheel_fr_Link2.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://merman_description/meshes/car_wheel_fr_Link2.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="car_wheel_fr_Link2_Joint"
+    type="continuous">
+    <origin
+      xyz="0 0 0"
+      rpy="0 0 0" />
+    <parent
+      link="car_wheel_fr_Link1" />
+    <child
+      link="car_wheel_fr_Link2" />
+    <axis
+      xyz="0 1 0" />
+    <dynamics damping="0.1" friction="0.1"/>
+  </joint>
+  <link
+    name="car_wheel_rl_Link1">
+    <inertial>
+      <origin
+        xyz="-0.00376340124569824 -0.0356290799044202 0.0976226789701038"
+        rpy="0 0 0" />
+      <mass
+        value="1.05326" />
+      <inertia
+        ixx="0.00501071633"
+        ixy="-0.00012088536"
+        ixz="-0.00056613081"
+        iyy="0.00494260867"
+        iyz="-0.00120827121"
+        izz="0.00186315101" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://merman_description/meshes/car_wheel_rl_Link1.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://merman_description/meshes/car_wheel_rl_Link1.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="car_wheel_rl_Link1_Joint"
+    type="revolute">
+    <origin
+      xyz="-0.25 0.2 0.0027692"
+      rpy="0 0 0" />
+    <parent
+      link="carbase_Link" />
+    <child
+      link="car_wheel_rl_Link1" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      lower="-3.0"
+      upper="3.0"
+      effort="34.0"
+      velocity="37.0" />
+    <dynamics damping="0.1" friction="0.1"/>
+  </joint>
+  <link
+    name="car_wheel_rl_Link2">
+    <inertial>
+      <origin
+        xyz="4.10390771132807E-06 0.00188517031855817 5.33594117368974E-06"
+        rpy="0 0 0" />
+      <mass
+        value="3.0389" />
+      <inertia
+        ixx="0.00630097038"
+        ixy="0.00002042288"
+        ixz="-0.00000211596"
+        iyy="0.01015828556"
+        iyz="0.00001572343"
+        izz="0.006302160" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://merman_description/meshes/car_wheel_rl_Link2.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://merman_description/meshes/car_wheel_rl_Link2.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="car_wheel_rl_Link2_Joint"
+    type="continuous">
+    <origin
+      xyz="0 0 0"
+      rpy="0 0 0" />
+    <parent
+      link="car_wheel_rl_Link1" />
+    <child
+      link="car_wheel_rl_Link2" />
+    <axis
+      xyz="0 1 0" />
+    <dynamics damping="0.1" friction="0.1"/>
+  </joint>
+  <link
+    name="car_wheel_rr_Link1">
+    <inertial>
+      <origin
+        xyz="-0.00376339522281716 0.0356103114699353 0.0976226927174904"
+        rpy="0 0 0" />
+      <mass
+        value="1.05326" />
+      <inertia
+        ixx="0.00500991770"
+        ixy="0.00012021712"
+        ixz="-0.00056613128"
+        iyy="0.00494260962"
+        iyz="0.00120804274"
+        izz="0.00186235171" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://merman_description/meshes/car_wheel_rr_Link1.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://merman_description/meshes/car_wheel_rr_Link1.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="car_wheel_rr_Link1_Joint"
+    type="revolute">
+    <origin
+      xyz="-0.25 -0.2 0.0027692"
+      rpy="0 0 0" />
+    <parent
+      link="carbase_Link" />
+    <child
+      link="car_wheel_rr_Link1" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      lower="-3.0"
+      upper="3.0"
+      effort="34.0"
+      velocity="37.0" />
+    <dynamics damping="0.1" friction="0.1"/>
+  </joint>
+  <link
+    name="car_wheel_rr_Link2">
+    <inertial>
+      <origin
+        xyz="-4.32220790425042E-06 -0.00188517031860755 6.42530028308053E-06"
+        rpy="0 0 0" />
+      <mass
+        value="3.0389" />
+      <inertia
+        ixx="0.00630059221"
+        ixy="0.00002240944"
+        ixz="-0.00000189268"
+        iyy="0.010158287"
+        iyz="0.00001368183"
+        izz="0.00630253961" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://merman_description/meshes/car_wheel_rr_Link2.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://merman_description/meshes/car_wheel_rr_Link2.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="car_wheel_rr_Link2_Joint"
+    type="continuous">
+    <origin
+      xyz="0 0 0"
+      rpy="0 0 0" />
+    <parent
+      link="car_wheel_rr_Link1" />
+    <child
+      link="car_wheel_rr_Link2" />
+    <axis
+      xyz="0 1 0" />
+    <dynamics damping="0.1" friction="0.1"/>
+  </joint>
+  <link
+    name="backbone_Link1">
+    <inertial>
+      <origin
+        xyz="-0.214736730951311 0.0029049216747517 0.0280966894003905"
+        rpy="0 0 0" />
+      <mass
+        value="3.88056" />
+      <inertia
+        ixx="0.01075086405"
+        ixy="-0.00761427316"
+        ixz="0.0063969269"
+        iyy="0.07672850265"
+        iyz="0.00074667309"
+        izz="0.0826884833" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://merman_description/meshes/backbone_Link1.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://merman_description/meshes/backbone_Link1.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="backbone_Link1_Joint"
+    type="revolute">
+    <origin
+      xyz="0.21 0 0.243"
+      rpy="0 0 0" />
+    <parent
+      link="carbase_Link" />
+    <child
+      link="backbone_Link1" />
+    <axis
+      xyz="0 1 0" />
+    <limit
+      lower="0.0"
+      upper="1.5"
+      effort="194.0"
+      velocity="27.0" />
+    <dynamics damping="0.1" friction="0.1"/>
+  </joint>
+  <link
+    name="backbone_Link2">
+    <inertial>
+      <origin
+        xyz="0.207426795094525 0.00614687057337654 0.0455989066624254"
+        rpy="0 0 0" />
+      <mass
+        value="3.95047" />
+      <inertia
+        ixx="0.01595703509"
+        ixy="0.01103825410"
+        ixz="-0.00762750451"
+        iyy="0.07627822641"
+        iyz="0.00136926732"
+        izz="0.08721276065" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://merman_description/meshes/backbone_Link2.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://merman_description/meshes/backbone_Link2.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="backbone_Link2_Joint"
+    type="revolute">
+    <origin
+      xyz="-0.4 0 0.044"
+      rpy="0 0 0" />
+    <parent
+      link="backbone_Link1" />
+    <child
+      link="backbone_Link2" />
+    <axis
+      xyz="0 1 0" />
+    <limit
+      lower="-2.8"
+      upper="0.0"
+      effort="194.0"
+      velocity="27.0" />
+    <dynamics damping="0.1" friction="0.1"/>
+  </joint>
+  <link
+    name="backbone_Link3">
+    <inertial>
+      <origin
+        xyz="-6.52963045687516E-05 0.00502773160338971 0.0746656653501299"
+        rpy="0 0 0" />
+      <mass
+        value="0.88804" />
+      <inertia
+        ixx="0.00545108597"
+        ixy="-0.00000032348"
+        ixz="-0.00000103060"
+        iyy="0.00233850004"
+        iyz="0.00033379242"
+        izz="0.00522362592" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://merman_description/meshes/backbone_Link3.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://merman_description/meshes/backbone_Link3.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="backbone_Link3_Joint"
+    type="revolute">
+    <origin
+      xyz="0.4 0 0.065"
+      rpy="0 0 0" />
+    <parent
+      link="backbone_Link2" />
+    <child
+      link="backbone_Link3" />
+    <axis
+      xyz="0 1 0" />
+    <limit
+      lower="-0.3"
+      upper="1.0"
+      effort="194.0"
+      velocity="27.0" />
+    <dynamics damping="0.1" friction="0.1"/>
+  </joint>
+  <link
+    name="upbody_base_Link">
+    <inertial>
+      <origin
+        xyz="-0.00270378041189068 -0.000630082070230409 0.27122935582299"
+        rpy="0 0 0" />
+      <mass
+        value="8.53648" />
+      <inertia
+        ixx="0.16285719731"
+        ixy="0.00026096201"
+        ixz="-0.00000741812"
+        iyy="0.11480089321"
+        iyz="-0.00041917216"
+        izz="0.07636854630" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://merman_description/meshes/upbody_base_Link.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://merman_description/meshes/upbody_base_Link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="upbody_base_Link_Joint"
+    type="revolute">
+    <origin
+      xyz="0 0 0"
+      rpy="0 0 0" />
+    <parent
+      link="backbone_Link3" />
+    <child
+      link="upbody_base_Link" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      lower="-1.5"
+      upper="1.5"
+      effort="194.0"
+      velocity="27.0" />
+    <dynamics damping="0.1" friction="0.1"/>
+  </joint>
+  <link
+    name="neck_Link1">
+    <inertial>
+      <origin
+        xyz="-0.00111623034592695 0.00200315595822881 -0.068733631875734"
+        rpy="0 0 0" />
+      <mass
+        value="0.73906" />
+      <inertia
+        ixx="0.00183083619"
+        ixy="0.00002521436"
+        ixz="0.00007538605"
+        iyy="0.00168557585"
+        iyz="-0.00032466839"
+        izz="0.00056092797" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://merman_description/meshes/neck_Link1.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://merman_description/meshes/neck_Link1.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="neck_Link1_Joint"
+    type="revolute">
+    <origin
+      xyz="0 0 0.549999999999794"
+      rpy="0 0 0" />
+    <parent
+      link="upbody_base_Link" />
+    <child
+      link="neck_Link1" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      lower="-1.5"
+      upper="1.5"
+      effort="11.0"
+      velocity="40.0" />
+    <dynamics damping="0.1" friction="0.1"/>
+  </joint>
+  <link
+    name="neck_Link2">
+    <inertial>
+      <origin
+        xyz="0.0258397333095351 -0.00408299684381669 0.0908723313155362"
+        rpy="0 0 0" />
+      <mass
+        value="0.80795" />
+      <inertia
+        ixx="0.00508815892"
+        ixy="0.00004187281"
+        ixz="0.00061990029"
+        iyy="0.00573012668"
+        iyz="-0.00000284435"
+        izz="0.00507299457" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://merman_description/meshes/neck_Link2.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://merman_description/meshes/neck_Link2.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="neck_Link2_Joint"
+    type="revolute">
+    <origin
+      xyz="0 0 0"
+      rpy="0 0 0" />
+    <parent
+      link="neck_Link1" />
+    <child
+      link="neck_Link2" />
+    <axis
+      xyz="0 1 0" />
+    <limit
+      lower="-0.0"
+      upper="0.25"
+      effort="11.0"
+      velocity="40.0" />
+    <dynamics damping="0.1" friction="0.1"/>
+  </joint>
+  <link
+    name="left_arm_Link1">
+    <inertial>
+      <origin
+        xyz="-0.00912061431365058 -0.0251490160706414 8.31056379269057E-08"
+        rpy="0 0 0" />
+      <mass
+        value="1.101" />
+      <inertia
+        ixx="0.000000684996"
+        ixy="-0.000000119881"
+        ixz="0.000000000031"
+        iyy="0.000000792170"
+        iyz="-0.000000000105"
+        izz="0.000001108665" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://merman_description/meshes/left_arm_Link1.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://merman_description/meshes/left_arm_Link1.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="left_arm_Link1_Joint"
+    type="revolute">
+    <origin
+      xyz="0 0.2125 0.379"
+      rpy="0 0 0" />
+    <parent
+      link="upbody_base_Link" />
+    <child
+      link="left_arm_Link1" />
+    <axis
+      xyz="0 1 0" />
+    <limit
+      lower="-3.14"
+      upper="3.14"
+      effort="66.0"
+      velocity="34.0" />
+    <dynamics damping="0.1" friction="0.1"/>
+  </joint>
+  <link
+    name="left_arm_Link2">
+    <inertial>
+      <origin
+        xyz="-0.00430011257428642 6.14570040270435E-05 -0.0791791251237964"
+        rpy="0 0 0" />
+      <mass
+        value="1.031" />
+      <inertia
+        ixx="0.000002566755"
+        ixy="-0.000000002072"
+        ixz="0.000000220226"
+        iyy="0.000003265583"
+        iyz="-0.000000002003"
+        izz="0.000001358134" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://merman_description/meshes/left_arm_Link2.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://merman_description/meshes/left_arm_Link2.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="left_arm_Link2_Joint"
+    type="revolute">
+    <origin
+      xyz="0 0 0"
+      rpy="0 0 0" />
+    <parent
+      link="left_arm_Link1" />
+    <child
+      link="left_arm_Link2" />
+    <axis
+      xyz="1 0 0" />
+    <limit
+      lower="0.2618"
+      upper="3.0"
+      effort="66.0"
+      velocity="34.0" />
+    <dynamics damping="0.1" friction="0.1"/>
+  </joint>
+  <link
+    name="left_arm_Link3">
+    <inertial>
+      <origin
+        xyz="-0.000618368027666905 0.00165099376610611 -0.205040369612517"
+        rpy="0 0 0" />
+      <mass
+        value="0.769" />
+      <inertia
+        ixx="0.000000750231"
+        ixy="-0.000000007823"
+        ixz="-0.000000002385"
+        iyy="0.000000756750"
+        iyz="0.000000102899"
+        izz="0.000000473898" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://merman_description/meshes/left_arm_Link3.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://merman_description/meshes/left_arm_Link3.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="left_arm_Link3_Joint"
+    type="revolute">
+    <origin
+      xyz="0 0 0"
+      rpy="0 0 0" />
+    <parent
+      link="left_arm_Link2" />
+    <child
+      link="left_arm_Link3" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      lower="-1.5"
+      upper="1.5"
+      effort="34.0"
+      velocity="37.0" />
+    <dynamics damping="0.1" friction="0.1"/>
+  </joint>
+  <link
+    name="left_arm_Link4">
+    <inertial>
+      <origin
+        xyz="-7.18396920507125E-05 -0.00152593616060082 -0.0621927960767284"
+        rpy="0 0 0" />
+      <mass
+        value="0.688" />
+      <inertia
+        ixx="0.000001201617"
+        ixy="0.000000000967"
+        ixz="0.000000001182"
+        iyy="0.000000987732"
+        iyz="0.000000016816"
+        izz="0.000000550632" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://merman_description/meshes/left_arm_Link4.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://merman_description/meshes/left_arm_Link4.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="left_arm_Link4_Joint"
+    type="revolute">
+    <origin
+      xyz="0 0 -0.2301"
+      rpy="0 0 0" />
+    <parent
+      link="left_arm_Link3" />
+    <child
+      link="left_arm_Link4" />
+    <axis
+      xyz="0 1 0" />
+    <limit
+      lower="-1.8"
+      upper="0.0"
+      effort="34.0"
+      velocity="37.0" />
+    <dynamics damping="0.1" friction="0.1"/>
+  </joint>
+  <link
+    name="left_arm_Link5">
+    <inertial>
+      <origin
+        xyz="-0.0017599720416831 -7.52084191590896E-08 0.0813205059968435"
+        rpy="0 0 0" />
+      <mass
+        value="0.574" />
+      <inertia
+        ixx="0.000000418479"
+        ixy="0.0"
+        ixz="-0.000000019331"
+        iyy="0.000000529244"
+        iyz="0.0"
+        izz="0.000000370856" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://merman_description/meshes/left_arm_Link5.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://merman_description/meshes/left_arm_Link5.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="left_arm_Link5_Joint"
+    type="revolute">
+    <origin
+      xyz="0 0 -0.253"
+      rpy="0 0 0" />
+    <parent
+      link="left_arm_Link4" />
+    <child
+      link="left_arm_Link5" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      lower="-1.5"
+      upper="1.5"
+      effort="11.0"
+      velocity="40.0" />
+    <dynamics damping="0.1" friction="0.1"/>
+  </joint>
+  <link
+    name="left_arm_Link6">
+    <inertial>
+      <origin
+        xyz="-0.00193961984964397 -0.000991557752412109 -0.0023310664255374"
+        rpy="0 0 0" />
+      <mass
+        value="0.562" />
+      <inertia
+        ixx="0.000000269328"
+        ixy="0.000000002330"
+        ixz="0.000000006987"
+        iyy="0.000000290880"
+        iyz="-0.000000003411"
+        izz="0.000000321563" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://merman_description/meshes/left_arm_Link6.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://merman_description/meshes/left_arm_Link6.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="left_arm_Link6_Joint"
+    type="revolute">
+    <origin
+      xyz="0 0 0"
+      rpy="0 0 0" />
+    <parent
+      link="left_arm_Link5" />
+    <child
+      link="left_arm_Link6" />
+    <axis
+      xyz="1 0 0" />
+    <limit
+      lower="-0.88"
+      upper="0.59"
+      effort="11.0"
+      velocity="40.0" />
+    <dynamics damping="0.1" friction="0.1"/>
+  </joint>
+  <link
+    name="left_arm_Link7">
+    <inertial>
+      <origin
+        xyz="0.0311186986757659 -0.00937989511740356 -0.102503913477128"
+        rpy="0 0 0" />
+      <mass
+        value="0.295" />
+      <inertia
+        ixx="0.000001449148"
+        ixy="0.000000082125"
+        ixz="0.000000002007"
+        iyy="0.000001472309"
+        iyz="-0.000000053302"
+        izz="0.000000515466" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://merman_description/meshes/left_arm_Link7.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://merman_description/meshes/left_arm_Link7.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="left_arm_Link7_Joint"
+    type="revolute">
+    <origin
+      xyz="0 0 0"
+      rpy="0 0 0" />
+    <parent
+      link="left_arm_Link6" />
+    <child
+      link="left_arm_Link7" />
+    <axis
+      xyz="0 1 0" />
+    <limit
+      lower="-0.5"
+      upper="0.47"
+      effort="11.0"
+      velocity="40.0" />
+    <dynamics damping="0.1" friction="0.1"/>
+  </joint>
+  <link
+    name="right_arm_Link1">
+    <inertial>
+      <origin
+        xyz="-0.00912061431365074 0.0251491777270347 1.23218180103635E-07"
+        rpy="0 0 0" />
+      <mass
+        value="1.101" />
+      <inertia
+        ixx="0.000000684996"
+        ixy="0.000000119956"
+        ixz="-0.000000000027"
+        iyy="0.000000793748"
+        iyz="0.000000000533"
+        izz="0.000001107086" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://merman_description/meshes/right_arm_Link1.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://merman_description/meshes/right_arm_Link1.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="right_arm_Link1_Joint"
+    type="revolute">
+    <origin
+      xyz="0 -0.2125 0.379"
+      rpy="0 0 0" />
+    <parent
+      link="upbody_base_Link" />
+    <child
+      link="right_arm_Link1" />
+    <axis
+      xyz="0 1 0" />
+    <limit
+      lower="-3.14"
+      upper="3.14"
+      effort="66.0"
+      velocity="34.0" />
+    <dynamics damping="0.1" friction="0.1"/>
+  </joint>
+  <link
+    name="right_arm_Link2">
+    <inertial>
+      <origin
+        xyz="-0.00445022243697069 6.10380318240428E-05 -0.0789158203945578"
+        rpy="0 0 0" />
+      <mass
+        value="1.032" />
+      <inertia
+        ixx="0.000002574548"
+        ixy="-0.000000002073"
+        ixz="0.000000223723"
+        iyy="0.000003274925"
+        iyz="-0.000000002000"
+        izz="0.000001359755" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://merman_description/meshes/right_arm_Link2.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://merman_description/meshes/right_arm_Link2.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="right_arm_Link2_Joint"
+    type="revolute">
+    <origin
+      xyz="0 0 0"
+      rpy="-0.0 0 0" />
+    <parent
+      link="right_arm_Link1" />
+    <child
+      link="right_arm_Link2" />
+    <axis
+      xyz="1 0 0" />
+    <limit
+      lower="-3.0"
+      upper="-0.2618"
+      effort="66.0"
+      velocity="34.0" />
+    <dynamics damping="0.1" friction="0.1"/>
+  </joint>
+  <link
+    name="right_arm_Link3">
+    <inertial>
+      <origin
+        xyz="0.000639180268172002 -0.00165099374199326 -0.205061775283998"
+        rpy="0 0 0" />
+      <mass
+        value="0.769" />
+      <inertia
+        ixx="0.000000750684"
+        ixy="-0.000000008150"
+        ixz="0.000000002453"
+        iyy="0.000000756909"
+        iyz="-0.000000102563"
+        izz="0.000000473604" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://merman_description/meshes/right_arm_Link3.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://merman_description/meshes/right_arm_Link3.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="right_arm_Link3_Joint"
+    type="revolute">
+    <origin
+      xyz="0 0 0"
+      rpy="0 0 0" />
+    <parent
+      link="right_arm_Link2" />
+    <child
+      link="right_arm_Link3" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      lower="-1.5"
+      upper="1.5"
+      effort="34.0"
+      velocity="37.0" />
+    <dynamics damping="0.1" friction="0.1"/>
+  </joint>
+  <link
+    name="right_arm_Link4">
+    <inertial>
+      <origin
+        xyz="7.18396920497688E-05 0.00152593616060069 -0.0621927960767288"
+        rpy="0 0 0" />
+      <mass
+        value="0.688" />
+      <inertia
+        ixx="0.000001201617"
+        ixy="0.000000000967"
+        ixz="-0.000000001182"
+        iyy="0.000000987732"
+        iyz="-0.000000016816"
+        izz="0.000000550632" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://merman_description/meshes/right_arm_Link4.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://merman_description/meshes/right_arm_Link4.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="right_arm_Link4_Joint"
+    type="revolute">
+    <origin
+      xyz="0 0 -0.2301"
+      rpy="0 0 0" />
+    <parent
+      link="right_arm_Link3" />
+    <child
+      link="right_arm_Link4" />
+    <axis
+      xyz="0 1 0" />
+    <limit
+      lower="-1.8"
+      upper="0.0"
+      effort="34.0"
+      velocity="37.0" />
+    <dynamics damping="0.1" friction="0.1"/>
+  </joint>
+  <link
+    name="right_arm_Link5">
+    <inertial>
+      <origin
+        xyz="-0.00175996138057888 2.52102592829262E-08 0.0813205008825453"
+        rpy="0 0 0" />
+      <mass
+        value="0.574" />
+      <inertia
+        ixx="0.000000418479"
+        ixy="0.0"
+        ixz="-0.000000019331"
+        iyy="0.000000529245"
+        iyz="-0.000000000157"
+        izz="0.000000370855" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://merman_description/meshes/right_arm_Link5.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://merman_description/meshes/right_arm_Link5.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="right_arm_Link5_Joint"
+    type="revolute">
+    <origin
+      xyz="0 0 -0.253"
+      rpy="0 0 0" />
+    <parent
+      link="right_arm_Link4" />
+    <child
+      link="right_arm_Link5" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      lower="-1.5"
+      upper="1.5"
+      effort="11.0"
+      velocity="40.0" />
+    <dynamics damping="0.1" friction="0.1"/>
+  </joint>
+  <link
+    name="right_arm_Link6">
+    <inertial>
+      <origin
+        xyz="-0.00283650243135852 0.00133198660698508 -0.0021540247391767"
+        rpy="0 0 0" />
+      <mass
+        value="0.559" />
+      <inertia
+        ixx="0.000000264376"
+        ixy="-0.000000011124"
+        ixz="0.000000004183"
+        iyy="0.000000287623"
+        iyz="0.000000004717"
+        izz="0.000000316207" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://merman_description/meshes/right_arm_Link6.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://merman_description/meshes/right_arm_Link6.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="right_arm_Link6_Joint"
+    type="revolute">
+    <origin
+      xyz="0 -0.00099998 0"
+      rpy="0.0066544 0 0" />
+    <parent
+      link="right_arm_Link5" />
+    <child
+      link="right_arm_Link6" />
+    <axis
+      xyz="1 0 0" />
+    <limit
+      lower="-0.7"
+      upper="0.66"
+      effort="11.0"
+      velocity="40.0" />
+    <dynamics damping="0.1" friction="0.1"/>
+  </joint>
+  <link
+    name="right_arm_Link7">
+    <inertial>
+      <origin
+        xyz="0.0309764138566246 0.00528892550084353 -0.102577993930996"
+        rpy="0 0 0" />
+      <mass
+        value="0.295" />
+      <inertia
+        ixx="0.000001448938"
+        ixy="-0.000000063916"
+        ixz="0.000000002867"
+        iyy="0.000001470709"
+        iyz="0.000000067041"
+        izz="0.000000514367" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://merman_description/meshes/right_arm_Link7.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://merman_description/meshes/right_arm_Link7.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="right_arm_Link7_Joint"
+    type="revolute">
+    <origin
+      xyz="0 0 0"
+      rpy="0 0 0" />
+    <parent
+      link="right_arm_Link6" />
+    <child
+      link="right_arm_Link7" />
+    <axis
+      xyz="0 1 0" />
+    <limit
+      lower="-0.51"
+      upper="0.55"
+      effort="11.0"
+      velocity="40.0" />
+    <dynamics damping="0.1" friction="0.1"/>
+  </joint>
+
+  <link name="right_arm_Link_ee"/>
+  <joint name="right_arm_Link_ee_Joint" type="fixed">
+    <origin rpy="3.1415926 0 1.5708" xyz="0 0 -0.072"/>
+    <parent link="right_arm_Link7"/>
+    <child link="right_arm_Link_ee"/>
+    <axis xyz="0 0 0"/>
+  </joint>
+  <link name="left_arm_Link_ee"/>
+  <joint name="left_arm_Link_ee_Joint" type="fixed">
+    <origin rpy="3.1415926 0 -1.5708" xyz="0 0 -0.072"/>
+    <parent link="left_arm_Link7"/>
+    <child link="left_arm_Link_ee"/>
+    <axis xyz="0 0 0"/>
+  </joint>
+</robot>

@@ -1,0 +1,13 @@
+name: "Galexea Right Arm"
+urdf_file: "urdf/right_arm.urdf"
+arms:
+  arm:
+    prefix: "right_arm"
+    feedback_topic: "/hdas/feedback_arm_right"
+    command_topic: "/motion_target/target_joint_state_arm_right"
+setup_instructions: |
+  export ROS_DOMAIN_ID=1
+  ros2 topic echo /hdas/feedback_arm_right
+simulation:
+  domain_id: 1
+  ros_setup: "source ~/install/setup.bash"

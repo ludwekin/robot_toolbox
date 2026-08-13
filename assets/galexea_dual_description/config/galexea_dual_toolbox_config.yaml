@@ -1,0 +1,61 @@
+# Robot_Toolbox configuration file for the Galexea dual arm model.
+#
+# Merged from left_arm_toolbox_config.yaml and right_arm_toolbox_config.yaml.
+#
+# A1 官方推荐参数（快速运动）：
+#   max_vel      = [3.0, 3.0, 3.0, 5.0, 5.0, 5.0]
+#   max_acc      = [10.0, 10.0, 10.0, 20.0, 20.0, 20.0]
+#   max_jerk     = [10.0, 10.0, 10.0, 20.0, 20.0, 20.0]
+#   max_vel_fast = [15.0, 15.0, 15.0, 15.0, 15.0, 15.0]
+
+joint_limits:
+  # Left arm
+  left_arm_joint1:
+    max_velocity: [3.0]
+    max_acceleration: [10.0]
+    max_jerk: [10.0]
+  left_arm_joint2:
+    max_velocity: [3.0]
+    max_acceleration: [10.0]
+    max_jerk: [10.0]
+  left_arm_joint3:
+    max_velocity: [3.0]
+    max_acceleration: [10.0]
+    max_jerk: [10.0]
+  left_arm_joint4:
+    max_velocity: [5.0]
+    max_acceleration: [20.0]
+    max_jerk: [20.0]
+  left_arm_joint5:
+    max_velocity: [5.0]
+    max_acceleration: [20.0]
+    max_jerk: [20.0]
+  left_arm_joint6:
+    max_velocity: [5.0]
+    max_acceleration: [20.0]
+    max_jerk: [20.0]
+  # Right arm
+  right_arm_joint1:
+    max_velocity: [3.0]
+    max_acceleration: [10.0]
+    max_jerk: [10.0]
+  right_arm_joint2:
+    max_velocity: [3.0]
+    max_acceleration: [10.0]
+    max_jerk: [10.0]
+  right_arm_joint3:
+    max_velocity: [3.0]
+    max_acceleration: [10.0]
+    max_jerk: [10.0]
+  right_arm_joint4:
+    max_velocity: [5.0]
+    max_acceleration: [20.0]
+    max_jerk: [20.0]
+  right_arm_joint5:
+    max_velocity: [5.0]
+    max_acceleration: [20.0]
+    max_jerk: [20.0]
+  right_arm_joint6:
+    max_velocity: [5.0]
+    max_acceleration: [20.0]
+    max_jerk: [20.0]

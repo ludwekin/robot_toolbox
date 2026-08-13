@@ -1,0 +1,29 @@
+moveit_setup_assistant_config:
+  urdf:
+    package: r1pro_robot_description
+    relative_path: urdf/r1_pro_fixed.urdf
+  srdf:
+    relative_path: config/r1_pro_with_gripper.srdf
+  package_settings:
+    author_name: kaka
+    author_email: welfarewangyifei@gmail.com
+    generated_timestamp: 1785915831
+  control_xacro:
+    command:
+      - position
+      - velocity
+    state:
+      - position
+      - velocity
+      - effort
+  modified_urdf:
+    xacros:
+      - control_xacro
+  control_xacro:
+    command:
+      - position
+      - velocity
+    state:
+      - position
+      - velocity
+      - effort
