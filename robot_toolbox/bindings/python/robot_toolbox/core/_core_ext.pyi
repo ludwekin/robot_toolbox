@@ -544,6 +544,11 @@ def hasCollisionsAlongPath(scene: Scene, q_start: Annotated[NDArray[numpy.float6
 def computePathLength(scene: Scene, group_name: str, path: JointPath) -> float:
     """Computes the total configuration-space length of a joint path."""
 
+def resampleUniform(positions: Sequence[Annotated[NDArray[numpy.float64], dict(shape=(None,), order='C')]], count: int, scene: Scene, q_indices: Annotated[NDArray[numpy.int32], dict(shape=(None,), order='C')]) -> list[Annotated[NDArray[numpy.float64], dict(shape=(None,), order='C')]]:
+    """
+    Resamples a dense sequence of group joint positions to `count` waypoints spaced uniformly in configuration-space arc length (endpoints preserved).
+    """
+
 class PathShortcuttingOptions:
     """Options struct for path shortcutting."""
 

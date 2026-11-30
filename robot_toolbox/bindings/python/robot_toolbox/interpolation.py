@@ -1,9 +1,76 @@
 import math
+from collections.abc import Sequence
 
 import numpy as np
 import pinocchio as pin
 
-from robot_toolbox.core import CartesianPath, CartesianTrajectory, JointTrajectory, Scene
+from robot_toolbox.core import (
+    CartesianPath,
+    CartesianTrajectory,
+    JointTrajectory,
+    Scene,
+    resampleUniform,
+)
+
+
+def resampleJointPathUniform(
+    scene: Scene,
+    positions: Sequence[np.ndarray],
+    group_name: str,
+    count: int,
+) -> list[np.ndarray]:
+    """Resample a dense joint path to `count` waypoints spaced uniformly in
+    configuration-space arc length (endpoints preserved).
+
+    This is useful when a downstream consumer needs evenly spaced knots, e.g.
+    splitting a planned weld seam into `n` discrete joint configurations for
+    waypoint replay or seam checking. Arc length and interpolation run on the
+    true configuration manifold via Scene.configurationDistance and
+    Scene.interpolate, so continuous / free-rotating joints are handled
+    correctly.
+
+    Args:
+        scene: Robot_Toolbox scene used for manifold-aware distance and interpolation.
+        positions: Dense group joint positions.
+        group_name: The joint group the path was planned for.
+        count: Target number of (uniformly spaced) waypoints.
+
+    Returns:
+        Up to `count` group joint positions spaced uniformly along the path.
+    """
+    group_info = scene.getJointGroupInfo(group_name)
+    return resampleUniform(
+        [np.asarray(position) for position in positions],
+        count,
+        scene,
+        group_info.q_indices,
+    )
+
+
+def resampleJointTrajectoryUniform(
+    scene: Scene,
+    trajectory: JointTrajectory,
+    group_name: str,
+    count: int,
+) -> list[np.ndarray]:
+    """Resample a planned JointTrajectory's positions to `count` uniformly
+    spaced joint configurations.
+
+    Args:
+        scene: Robot_Toolbox scene used for manifold-aware distance and interpolation.
+        trajectory: Planned joint trajectory whose positions are resampled.
+        group_name: The joint group the trajectory was planned for.
+        count: Target number of (uniformly spaced) waypoints.
+
+    Returns:
+        Up to `count` group joint positions spaced uniformly along the path.
+    """
+    return resampleJointPathUniform(
+        scene,
+        [np.asarray(position) for position in trajectory.positions],
+        group_name,
+        count,
+    )
 
 
 def computeStepsPerSegment(segment_time: float, control_dt: float) -> int:

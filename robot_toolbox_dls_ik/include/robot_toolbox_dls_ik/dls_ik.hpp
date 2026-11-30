@@ -22,6 +22,11 @@ struct DlsIkOptions {
   /// @brief Maximum number of restarts until success.
   size_t max_restarts = 2;
 
+  /// @brief Max random samples per restart when drawing a collision-free restart configuration.
+  /// @details If no collision-free configuration is found within this many samples, the solver
+  /// stops restarting and returns the best solution found so far instead of failing.
+  size_t random_restart_max_samples = 1000;
+
   /// @brief The integration step for the solver.
   double step_size = 0.25;
 

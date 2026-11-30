@@ -87,9 +87,12 @@ bool DlsIk::solveIk(const std::vector<CartesianConfiguration>& goals,
   bool timed_out = false;
   while (attempt <= options_.max_restarts && !timed_out) {
     if (attempt > 0) {
-      const auto maybe_q_random = scene_->randomCollisionFreePositions();
+      const auto maybe_q_random =
+          scene_->randomCollisionFreePositions(options_.random_restart_max_samples);
       if (!maybe_q_random) {
-        throw std::runtime_error("Failed to generate random collision free positions for IK.");
+        // The scene is too cluttered to sample a collision-free restart. Stop restarting and
+        // fall through to return the best solution found so far.
+        break;
       }
       q = maybe_q_random.value();
     }

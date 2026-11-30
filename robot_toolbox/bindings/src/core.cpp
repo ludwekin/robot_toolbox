@@ -339,6 +339,10 @@ void init_core_path_utils(nanobind::module_& m) {
   m.def("computePathLength", unwrap_expected(&computePathLength),
         "Computes the total configuration-space length of a joint path.", "scene"_a, "group_name"_a,
         "path"_a);
+  m.def("resampleUniform", &resampleUniform,
+        "Resamples a dense sequence of group joint positions to `count` waypoints spaced "
+        "uniformly in configuration-space arc length (endpoints preserved).",
+        "positions"_a, "count"_a, "scene"_a, "q_indices"_a);
 
   nanobind::class_<PathShortcuttingOptions>(m, "PathShortcuttingOptions",
                                             "Options struct for path shortcutting.")

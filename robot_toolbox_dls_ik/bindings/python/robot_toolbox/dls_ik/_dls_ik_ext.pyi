@@ -7,7 +7,7 @@ import robot_toolbox.core._core_ext
 class DlsIkOptions:
     """Options struct for simple IK solver."""
 
-    def __init__(self, group_name: str = '', max_iters: int = 100, max_time: float = 0.005, max_restarts: int = 2, step_size: float = 0.25, damping: float = 0.001, max_linear_error_norm: float = 0.001, max_angular_error_norm: float = 0.001, check_collisions: bool = True, fast_return: bool = True) -> None: ...
+    def __init__(self, group_name: str = '', max_iters: int = 100, max_time: float = 0.005, max_restarts: int = 2, random_restart_max_samples: int = 1000, step_size: float = 0.25, damping: float = 0.001, max_linear_error_norm: float = 0.001, max_angular_error_norm: float = 0.001, check_collisions: bool = True, fast_return: bool = True) -> None: ...
 
     @property
     def group_name(self) -> str:
@@ -36,6 +36,15 @@ class DlsIkOptions:
 
     @max_restarts.setter
     def max_restarts(self, arg: int, /) -> None: ...
+
+    @property
+    def random_restart_max_samples(self) -> int:
+        """
+        Max random samples per restart when drawing a collision-free restart configuration.
+        """
+
+    @random_restart_max_samples.setter
+    def random_restart_max_samples(self, arg: int, /) -> None: ...
 
     @property
     def step_size(self) -> float:
